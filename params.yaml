@@ -2,7 +2,7 @@
 ingestion:
   base_url: "https://clinicaltrials.gov/api/v2/studies"
   page_size: 1000          # trials per request (the API maximum is 1000)
-  max_pages: 1             # 1 = quick test run; null = download all pages
+  max_pages: null             # 1 = quick test run; null = download all pages
   timeout_seconds: 30      # give up on a request after 30 s
   max_retries: 3           # retry a failed request up to 3 times
 
