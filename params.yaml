@@ -25,3 +25,10 @@ cleaning:
   output_path: "data/processed/trials_clean.parquet"
   min_start_year: 1990
   allowed_phases: ["PHASE2", "PHASE3", "PHASE2/PHASE3"]
+
+features:
+  input_path: "data/processed/trials_clean.parquet"
+  output_path: "data/features/features.parquet"
+  train_end_year: 2013    # train: start <= 2013
+  val_end_year: 2015      # val:   2014-2015
+  test_end_year: 2018     # test:  2016-2018; later years = "future"

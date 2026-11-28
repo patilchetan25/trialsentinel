@@ -29,3 +29,13 @@ stages:
       - cleaning
     outs:
       - data/processed/trials_clean.parquet
+
+  features:
+    cmd: python -m src.features.build_features
+    deps:
+      - src/features/build_features.py
+      - data/processed/trials_clean.parquet
+    params:
+      - features
+    outs:
+      - data/features/features.parquet
