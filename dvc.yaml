@@ -39,3 +39,16 @@ stages:
       - features
     outs:
       - data/features/features.parquet
+
+  train_baseline:
+    cmd: python -m src.training.train_baseline
+    deps:
+      - src/training/train_baseline.py
+      - data/features/features.parquet
+    params:
+      - baseline
+    outs:
+      - models/baseline.joblib
+    metrics:
+      - reports/baseline_metrics.json:
+          cache: false
