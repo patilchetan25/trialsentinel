@@ -1,0 +1,31 @@
+stages:
+  ingest:
+    cmd: python -m src.ingestion.fetch_trials
+    deps:
+      - src/ingestion/fetch_trials.py
+    params:
+      - ingestion
+    outs:
+      - data/raw/trials.parquet
+
+  validate:
+    cmd: python -m src.validation.validate
+    deps:
+      - src/validation/validate.py
+      - src/validation/schema.py
+      - data/raw/trials.parquet
+    params:
+      - validation
+    outs:
+      - data/validated/trials.parquet
+      - data/quarantine/bad_rows.parquet
+
+  clean:
+    cmd: python -m src.processing.clean
+    deps:
+      - src/processing/clean.py
+      - data/validated/trials.parquet
+    params:
+      - cleaning
+    outs:
+      - data/processed/trials_clean.parquet
