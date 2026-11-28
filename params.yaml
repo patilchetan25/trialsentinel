@@ -1,0 +1,15 @@
+# All settings for the data ingestion step
+ingestion:
+  base_url: "https://clinicaltrials.gov/api/v2/studies"
+  page_size: 1000          # trials per request (the API maximum is 1000)
+  max_pages: 1             # 1 = quick test run; null = download all pages
+  timeout_seconds: 30      # give up on a request after 30 s
+  max_retries: 3           # retry a failed request up to 3 times
+
+  # Which trials we want
+  study_type: INTERVENTIONAL
+  phases: [PHASE2, PHASE3]
+  statuses: [COMPLETED, TERMINATED, WITHDRAWN]
+
+  # Where to save the result
+  output_path: "data/raw/trials.parquet"
