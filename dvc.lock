@@ -119,8 +119,8 @@ stages:
       size: 1525743
     - path: src/training/train_baseline.py
       hash: md5
-      md5: 54625e0041d88430f7ffb1f7ce2115e1
-      size: 2827
+      md5: a44c103cf52f71ad56505d905978ac8d
+      size: 3166
     params:
       params.yaml:
         baseline:
@@ -152,17 +152,18 @@ stages:
       size: 1525743
     - path: src/training/train_baseline.py
       hash: md5
-      md5: 54625e0041d88430f7ffb1f7ce2115e1
-      size: 2827
+      md5: a44c103cf52f71ad56505d905978ac8d
+      size: 3166
     - path: src/training/train_lgbm.py
       hash: md5
-      md5: f75644b66bbed4833e23f188692d8cf1
-      size: 2941
+      md5: d4df10a3ef029a13a52a388b430ccf2d
+      size: 3594
     params:
       params.yaml:
         lgbm:
           features_path: data/features/features.parquet
           model_path: models/lgbm.joblib
+          run_id_path: reports/lgbm_run_id.txt
           metrics_path: reports/lgbm_metrics.json
           early_stopping_rounds: 200
           model:
@@ -189,3 +190,40 @@ stages:
       hash: md5
       md5: 5ed2855b30d6e3ad523d11370f3989d1
       size: 396
+    - path: reports/lgbm_run_id.txt
+      hash: md5
+      md5: dcfebb9438b9cec4f3ea95d1c175bd9f
+      size: 32
+  promote:
+    cmd: python -m src.training.promote
+    deps:
+    - path: reports/baseline_metrics.json
+      hash: md5
+      md5: 9eb9a1fb66a659914ab30997d23ef7ae
+      size: 397
+    - path: reports/lgbm_metrics.json
+      hash: md5
+      md5: 5ed2855b30d6e3ad523d11370f3989d1
+      size: 396
+    - path: reports/lgbm_run_id.txt
+      hash: md5
+      md5: dcfebb9438b9cec4f3ea95d1c175bd9f
+      size: 32
+    - path: src/training/promote.py
+      hash: md5
+      md5: 3185d8ba444f3c6b119641b255ffa0fe
+      size: 2215
+    params:
+      params.yaml:
+        promote:
+          model_name: trialsentinel-risk
+          metric: roc_auc
+          candidate_metrics: reports/lgbm_metrics.json
+          baseline_metrics: reports/baseline_metrics.json
+          run_id_path: reports/lgbm_run_id.txt
+          decision_path: reports/promotion.json
+    outs:
+    - path: reports/promotion.json
+      hash: md5
+      md5: d8ca5b13b62dd2c96e4813755a57a85a
+      size: 113

@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 import joblib
+import mlflow
 import pandas as pd
 import yaml
 from sklearn.compose import ColumnTransformer
@@ -59,17 +60,21 @@ def main() -> None:
     numeric = [c for c in df.columns if c not in NOT_FEATURES + CATEGORICAL + drop]
     features = CATEGORICAL + numeric
 
-    train = df[df["split"] == "train"]
-    model = build_model(numeric, cfg)
-    model.fit(train[features], train[TARGET])
+    mlflow.set_tracking_uri("sqlite:///mlflow.db")
+    mlflow.set_experiment("trialsentinel-risk")
+    with mlflow.start_run(run_name="baseline"):
+        mlflow.log_params(cfg | {"drop_features": drop})
+        train = df[df["split"] == "train"]
+        model = build_model(numeric, cfg)
+        model.fit(train[features], train[TARGET])
 
-    metrics = {}
-    for split in ["train", "val", "test"]:
-        part = df[df["split"] == split]
-        metrics[split] = evaluate(
-            part[TARGET], model.predict_proba(part[features])[:, 1]
-        )
-        print(split, metrics[split])
+        metrics = {}
+        for split in ["train", "val", "test"]:
+            part = df[df["split"] == split]
+            prob = model.predict_proba(part[features])[:, 1]
+            metrics[split] = evaluate(part[TARGET], prob)
+            mlflow.log_metrics({f"{split}_{k}": v for k, v in metrics[split].items()})
+            print(split, metrics[split])
 
     for path in [cfg["model_path"], cfg["metrics_path"]]:
         Path(path).parent.mkdir(parents=True, exist_ok=True)

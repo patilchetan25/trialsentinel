@@ -64,6 +64,22 @@ stages:
       - training
     outs:
       - models/lgbm.joblib
+      - reports/lgbm_run_id.txt:
+          cache: false
     metrics:
       - reports/lgbm_metrics.json:
           cache: false
+
+  promote:
+    cmd: python -m src.training.promote
+    deps:
+      - src/training/promote.py
+      - reports/lgbm_metrics.json
+      - reports/baseline_metrics.json
+      - reports/lgbm_run_id.txt
+    params:
+      - promote
+    outs:
+      - reports/promotion.json:
+          cache: false
+

@@ -21,6 +21,18 @@ def to_category(df: pd.DataFrame, categories: dict) -> pd.DataFrame:
     return df
 
 
+class RiskModel(mlflow.pyfunc.PythonModel):
+    """Wraps the bundle so serving gets probabilities from raw feature columns."""
+
+    def load_context(self, context):
+        self.bundle = joblib.load(context.artifacts["bundle"])
+
+    def predict(self, context, model_input, params=None):
+        b = self.bundle
+        x = to_category(model_input[b["features"]], b["categories"])
+        return b["model"].predict_proba(x)[:, 1]
+
+
 def train(df: pd.DataFrame, features: list[str], cfg: dict):
     """Fit on train, stop early on val. Returns (model, categories)."""
     train_df, val_df = df[df["split"] == "train"], df[df["split"] == "val"]
@@ -69,7 +81,13 @@ def main() -> None:
         joblib.dump(bundle, cfg["model_path"])
         with open(cfg["metrics_path"], "w") as f:
             json.dump(metrics, f, indent=2)
-        mlflow.log_artifact(cfg["model_path"])
+        mlflow.pyfunc.log_model(
+            name="model",
+            python_model=RiskModel(),
+            artifacts={"bundle": cfg["model_path"]},
+            code_paths=["src"],
+        )
+        Path(cfg["run_id_path"]).write_text(mlflow.active_run().info.run_id)
 
 
 if __name__ == "__main__":
