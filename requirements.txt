@@ -4,3 +4,4 @@ pyarrow      # read/write Parquet files
 pyyaml       # read params.yaml config
 ruff         # dev tool for linting and formatting
 pandera
+dvc

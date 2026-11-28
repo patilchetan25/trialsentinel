@@ -1,0 +1,88 @@
+schema: '2.0'
+stages:
+  ingest:
+    cmd: python -m src.ingestion.fetch_trials
+    deps:
+    - path: src/ingestion/fetch_trials.py
+      hash: md5
+      md5: 85d671e0c1e779bf6ed8279b2e03b926
+      size: 5758
+    params:
+      params.yaml:
+        ingestion:
+          base_url: https://clinicaltrials.gov/api/v2/studies
+          page_size: 1000
+          max_pages:
+          timeout_seconds: 30
+          max_retries: 3
+          study_type: INTERVENTIONAL
+          phases:
+          - PHASE2
+          - PHASE3
+          statuses:
+          - COMPLETED
+          - TERMINATED
+          - WITHDRAWN
+          output_path: data/raw/trials.parquet
+    outs:
+    - path: data/raw/trials.parquet
+      hash: md5
+      md5: b4bdb970782a33888d1ed48ef7f2879e
+      size: 3365989
+  validate:
+    cmd: python -m src.validation.validate
+    deps:
+    - path: data/raw/trials.parquet
+      hash: md5
+      md5: b4bdb970782a33888d1ed48ef7f2879e
+      size: 3365989
+    - path: src/validation/schema.py
+      hash: md5
+      md5: 4b1a10f6a2367c8a3494f195b97a9290
+      size: 1388
+    - path: src/validation/validate.py
+      hash: md5
+      md5: 5f15920ed10df00da400b7e7afc06d83
+      size: 2010
+    params:
+      params.yaml:
+        validation:
+          input_path: data/raw/trials.parquet
+          output_path: data/validated/trials.parquet
+          quarantine_path: data/quarantine/bad_rows.parquet
+          max_bad_fraction: 0.05
+    outs:
+    - path: data/quarantine/bad_rows.parquet
+      hash: md5
+      md5: a1710e19bb0c2b3c591444fa430b31fa
+      size: 9883
+    - path: data/validated/trials.parquet
+      hash: md5
+      md5: b4bdb970782a33888d1ed48ef7f2879e
+      size: 3365989
+  clean:
+    cmd: python -m src.processing.clean
+    deps:
+    - path: data/validated/trials.parquet
+      hash: md5
+      md5: b4bdb970782a33888d1ed48ef7f2879e
+      size: 3365989
+    - path: src/processing/clean.py
+      hash: md5
+      md5: aa7ff6a9d43993618321e546fd91a4e3
+      size: 2914
+    params:
+      params.yaml:
+        cleaning:
+          input_path: data/validated/trials.parquet
+          output_path: data/processed/trials_clean.parquet
+          min_start_year: 1990
+          allowed_phases:
+          - PHASE2
+          - PHASE3
+          - PHASE2/PHASE3
+    outs:
+    - path: data/processed/trials_clean.parquet
+      hash: md5
+      md5: d4becbc9dbdea86f4b31b68a80c64ade
+      size: 3075300
