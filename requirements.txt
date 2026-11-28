@@ -2,3 +2,4 @@ requests     # call the ClinicalTrials.gov API over HTTP
 pandas       # tables (DataFrames)
 pyarrow      # read/write Parquet files
 pyyaml       # read params.yaml config
+ruff         # dev tool for linting and formatting
