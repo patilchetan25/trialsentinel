@@ -32,3 +32,10 @@ features:
   train_end_year: 2013    # train: start <= 2013
   val_end_year: 2015      # val:   2014-2015
   test_end_year: 2018     # test:  2016-2018; later years = "future"
+
+baseline:
+  features_path: "data/features/features.parquet"
+  model_path: "models/baseline.joblib"
+  metrics_path: "reports/baseline_metrics.json"
+  random_state: 42      # fixed seed = same result every run
+  max_iter: 1000

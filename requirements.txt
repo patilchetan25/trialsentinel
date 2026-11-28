@@ -3,6 +3,7 @@ pandas       # tables (DataFrames)
 pyarrow      # read/write Parquet files
 pyyaml       # read params.yaml config
 ruff         # dev tool for linting and formatting
-pandera
-dvc
-pytest
+pandera      # data validation
+dvc          # data versioning and pipelines
+pytest       # testing
+scikit-learn # ML models and preprocessing

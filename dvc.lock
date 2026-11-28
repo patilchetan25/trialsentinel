@@ -110,3 +110,31 @@ stages:
       hash: md5
       md5: c976da89d553a99bd3ee677fd0e97f77
       size: 1525743
+  train_baseline:
+    cmd: python -m src.training.train_baseline
+    deps:
+    - path: data/features/features.parquet
+      hash: md5
+      md5: c976da89d553a99bd3ee677fd0e97f77
+      size: 1525743
+    - path: src/training/train_baseline.py
+      hash: md5
+      md5: f936503ef1acdf500c091064c6a99e22
+      size: 2757
+    params:
+      params.yaml:
+        baseline:
+          features_path: data/features/features.parquet
+          model_path: models/baseline.joblib
+          metrics_path: reports/baseline_metrics.json
+          random_state: 42
+          max_iter: 1000
+    outs:
+    - path: models/baseline.joblib
+      hash: md5
+      md5: 2f01677cfc2a3924114c27023826ee3c
+      size: 7114
+    - path: reports/baseline_metrics.json
+      hash: md5
+      md5: cd558812b2cc6f3f517d1ae089b0c6a0
+      size: 397
