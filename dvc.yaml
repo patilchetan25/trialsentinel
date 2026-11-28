@@ -44,6 +44,8 @@ stages:
     cmd: python -m src.training.train_baseline
     deps:
       - src/training/train_baseline.py
+      - src/evaluation/metrics.py
+      - src/features/build_features.py
       - data/features/features.parquet
     params:
       - baseline
@@ -57,7 +59,8 @@ stages:
     cmd: python -m src.training.train_lgbm
     deps:
       - src/training/train_lgbm.py
-      - src/training/train_baseline.py
+      - src/evaluation/metrics.py
+      - src/features/build_features.py
       - data/features/features.parquet
     params:
       - lgbm
@@ -83,3 +86,17 @@ stages:
       - reports/promotion.json:
           cache: false
 
+
+  explain:
+    cmd: python -m src.evaluation.explain
+    deps:
+      - src/evaluation/explain.py
+      - data/features/features.parquet
+      - reports/promotion.json
+    params:
+      - explain
+    outs:
+      - reports/explain.json:
+          cache: false
+      - reports/figures/shap_summary.png:
+          cache: false

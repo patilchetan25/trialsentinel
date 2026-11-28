@@ -10,14 +10,11 @@ import yaml
 from sklearn.compose import ColumnTransformer
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import average_precision_score, brier_score_loss, roc_auc_score
 from sklearn.pipeline import Pipeline, make_pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
-from src.features.build_features import CATEGORICAL
-
-NOT_FEATURES = ["nct_id", "start_date", "is_failed", "enrollment_months", "split"]
-TARGET = "is_failed"
+from src.evaluation.metrics import evaluate
+from src.features.build_features import CATEGORICAL, NOT_FEATURES, TARGET
 
 
 def build_model(numeric: list[str], cfg: dict) -> Pipeline:
@@ -37,17 +34,6 @@ def build_model(numeric: list[str], cfg: dict) -> Pipeline:
     )
     clf = LogisticRegression(max_iter=cfg["max_iter"], random_state=cfg["random_state"])
     return Pipeline([("prep", prep), ("clf", clf)])
-
-
-def evaluate(y_true: pd.Series, y_prob) -> dict:
-    """Ranking (ROC-AUC, PR-AUC) and calibration (Brier) metrics."""
-    return {
-        "roc_auc": round(roc_auc_score(y_true, y_prob), 4),
-        "pr_auc": round(average_precision_score(y_true, y_prob), 4),
-        "brier": round(brier_score_loss(y_true, y_prob), 4),
-        "base_rate": round(float(y_true.mean()), 4),
-        "mean_pred": round(float(y_prob.mean()), 4),
-    }
 
 
 def main() -> None:

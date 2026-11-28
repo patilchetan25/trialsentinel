@@ -1,0 +1,181 @@
+{
+  "importance": {
+    "sponsor_class": 0.1871,
+    "healthy_volunteers": 0.1391,
+    "phase": 0.1298,
+    "min_age_years": 0.1248,
+    "masking": 0.0949,
+    "max_age_years": 0.0755,
+    "has_behavioral": 0.0521,
+    "has_drug": 0.0392,
+    "primary_purpose": 0.0352,
+    "n_intervention_types": 0.0327,
+    "allocation": 0.0235,
+    "n_conditions": 0.0226,
+    "has_biological": 0.0194,
+    "has_procedure": 0.0122,
+    "sex": 0.0053,
+    "has_other": 0.0023,
+    "has_radiation": 0.0014,
+    "has_max_age": 0.0012,
+    "has_device": 0.0009,
+    "has_dietary_supplement": 0.0008
+  },
+  "category_effects": {
+    "sponsor_class": {
+      "FED": {
+        "trials": 54,
+        "mean_shap": -0.22,
+        "fail_rate": 0.296
+      },
+      "INDIV": {
+        "trials": 14,
+        "mean_shap": 0.05,
+        "fail_rate": 0.071
+      },
+      "INDUSTRY": {
+        "trials": 4743,
+        "mean_shap": -0.145,
+        "fail_rate": 0.194
+      },
+      "NETWORK": {
+        "trials": 84,
+        "mean_shap": -0.049,
+        "fail_rate": 0.214
+      },
+      "NIH": {
+        "trials": 133,
+        "mean_shap": -0.197,
+        "fail_rate": 0.195
+      },
+      "OTHER": {
+        "trials": 4884,
+        "mean_shap": 0.199,
+        "fail_rate": 0.244
+      },
+      "OTHER_GOV": {
+        "trials": 105,
+        "mean_shap": -0.127,
+        "fail_rate": 0.162
+      },
+      "UNKNOWN": {
+        "trials": 4,
+        "mean_shap": -0.218,
+        "fail_rate": 0.0
+      }
+    },
+    "phase": {
+      "PHASE2": {
+        "trials": 5773,
+        "mean_shap": 0.104,
+        "fail_rate": 0.25
+      },
+      "PHASE2/PHASE3": {
+        "trials": 671,
+        "mean_shap": 0.089,
+        "fail_rate": 0.158
+      },
+      "PHASE3": {
+        "trials": 3577,
+        "mean_shap": -0.149,
+        "fail_rate": 0.179
+      }
+    },
+    "masking": {
+      "DOUBLE": {
+        "trials": 1472,
+        "mean_shap": -0.063,
+        "fail_rate": 0.172
+      },
+      "MISSING": {
+        "trials": 8,
+        "mean_shap": -0.365,
+        "fail_rate": 0.25
+      },
+      "NONE": {
+        "trials": 4681,
+        "mean_shap": 0.09,
+        "fail_rate": 0.258
+      },
+      "QUADRUPLE": {
+        "trials": 2269,
+        "mean_shap": -0.051,
+        "fail_rate": 0.179
+      },
+      "SINGLE": {
+        "trials": 566,
+        "mean_shap": -0.238,
+        "fail_rate": 0.214
+      },
+      "TRIPLE": {
+        "trials": 1025,
+        "mean_shap": 0.104,
+        "fail_rate": 0.196
+      }
+    },
+    "healthy_volunteers": {
+      "0.0": {
+        "trials": 8954,
+        "mean_shap": 0.068,
+        "fail_rate": 0.231
+      },
+      "1.0": {
+        "trials": 1063,
+        "mean_shap": -0.624,
+        "fail_rate": 0.118
+      }
+    }
+  },
+  "calibration": [
+    {
+      "trials": 1003,
+      "predicted": 0.065,
+      "observed": 0.095
+    },
+    {
+      "trials": 1002,
+      "predicted": 0.108,
+      "observed": 0.163
+    },
+    {
+      "trials": 1003,
+      "predicted": 0.128,
+      "observed": 0.166
+    },
+    {
+      "trials": 1001,
+      "predicted": 0.144,
+      "observed": 0.181
+    },
+    {
+      "trials": 1037,
+      "predicted": 0.16,
+      "observed": 0.209
+    },
+    {
+      "trials": 971,
+      "predicted": 0.175,
+      "observed": 0.235
+    },
+    {
+      "trials": 1001,
+      "predicted": 0.192,
+      "observed": 0.25
+    },
+    {
+      "trials": 999,
+      "predicted": 0.208,
+      "observed": 0.246
+    },
+    {
+      "trials": 1007,
+      "predicted": 0.245,
+      "observed": 0.299
+    },
+    {
+      "trials": 997,
+      "predicted": 0.289,
+      "observed": 0.344
+    }
+  ]
+}

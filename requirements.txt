@@ -9,3 +9,5 @@ pytest       # testing
 scikit-learn # ML models and preprocessing
 lightgbm     # gradient-boosted trees (main model)
 mlflow       # experiment tracking
+shap         # model explanations
+matplotlib   # plots
