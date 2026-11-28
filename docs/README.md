@@ -13,4 +13,4 @@
 | [runbooks/](runbooks/) | What to do when something breaks |
 
 **New word: ADR (Architecture Decision Record)** = a short note: the decision, why we made it,
-and what it costs us. Interviewers love ADRs because they show you think about trade-offs.
+and what it costs us.
