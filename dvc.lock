@@ -239,3 +239,40 @@ stages:
       hash: md5
       md5: e6f1fa3ad2c70f40989c6a753bcd14cf
       size: 113
+  explain:
+    cmd: python -m src.evaluation.explain
+    deps:
+    - path: data/features/features.parquet
+      hash: md5
+      md5: c976da89d553a99bd3ee677fd0e97f77
+      size: 1525743
+    - path: reports/promotion.json
+      hash: md5
+      md5: e6f1fa3ad2c70f40989c6a753bcd14cf
+      size: 113
+    - path: src/evaluation/explain.py
+      hash: md5
+      md5: 7895259ed2d9479816ef7dd78bcb3388
+      size: 3755
+    params:
+      params.yaml:
+        explain:
+          model_name: trialsentinel-risk
+          features_path: data/features/features.parquet
+          report_path: reports/explain.json
+          plot_path: reports/figures/shap_summary.png
+          category_columns:
+          - sponsor_class
+          - phase
+          - masking
+          - healthy_volunteers
+          calibration_bins: 10
+    outs:
+    - path: reports/explain.json
+      hash: md5
+      md5: 24756b457e5fe2e680901fffc662a795
+      size: 3595
+    - path: reports/figures/shap_summary.png
+      hash: md5
+      md5: 0d55d084525210e291e6a76562293faa
+      size: 87503

@@ -86,3 +86,17 @@ stages:
       - reports/promotion.json:
           cache: false
 
+
+  explain:
+    cmd: python -m src.evaluation.explain
+    deps:
+      - src/evaluation/explain.py
+      - data/features/features.parquet
+      - reports/promotion.json
+    params:
+      - explain
+    outs:
+      - reports/explain.json:
+          cache: false
+      - reports/figures/shap_summary.png:
+          cache: false

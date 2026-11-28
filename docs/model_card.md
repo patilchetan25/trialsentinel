@@ -1,42 +1,107 @@
 # Model Card: TrialSentinel Risk Model
 
-> Template. Sections marked **TBD** are filled in Block 2 with real, measured numbers only.
+> All numbers below were measured on 2026-11-28 by the DVC pipeline (`dvc repro`) and come from
+> `reports/lgbm_metrics.json`, `reports/baseline_metrics.json` and `reports/explain.json`.
 
 ## Model details
-- Name / version: `trialsentinel-risk` / TBD (SageMaker Model Registry version)
-- Type: LightGBM binary classifier (+ LightGBM regressor for enrollment months)
-- Baseline: logistic regression
-- Training code: git SHA TBD · data version (DVC) TBD · MLflow run TBD
+- **Name / version:** `trialsentinel-risk` v1, alias `@champion` (MLflow Model Registry)
+- **Type:** LightGBM binary classifier (189 trees, early stopping on validation ROC-AUC), packaged as an
+  MLflow pyfunc that includes its preprocessing (feature order + training categories)
+- **Baseline:** logistic regression (one-hot + median imputation with missing flags + scaling)
+- **Lineage:** MLflow run `508fda41addd4bf7ba4b4532a563a333`; feature data DVC md5
+  `c976da89d553a99bd3ee677fd0e97f77`; settings in `params.yaml` (`lgbm`, `training`)
+- **Promotion rule:** a new version becomes champion only if its test ROC-AUC beats the baseline AND the
+  current champion (ties are rejected)
 
 ## Intended use
-Decision support for clinical operations teams: flag phase 2–3 interventional trials at risk of
-termination or withdrawal **at trial start**. A human reviews every flag.
+Decision support for clinical operations teams: rank phase 2–3 interventional trials by risk of being
+terminated or withdrawn, using only information known at the trial's start, and explain the drivers.
+A human reviews every flag.
 
-**Not intended for:** automated decisions, patient-level decisions, regulatory use.
+**Not intended for:** automated decisions (e.g. stopping a trial), patient-level decisions, regulatory use.
 
 ## Data
-ClinicalTrials.gov API v2, phase 2–3 interventional trials with a final status. See `data.md`.
-- Train: start < 2014 · Validation: 2014–2015 · Test: 2016–2018
-- Class balance: TBD
+ClinicalTrials.gov API v2: interventional, phase 2 / phase 3 / phase 2/3 trials with a final status
+(COMPLETED, TERMINATED, WITHDRAWN), start year 1990 or later. See `docs/data.md`.
 
-## Metrics (chronological test set)
-| Metric | Baseline (LR) | LightGBM |
+| Split | Start years | Trials | Failure rate |
+|---|---|---|---|
+| train | ≤ 2013 | 45,965 | 15.8% |
+| validation | 2014–2015 | 7,159 | 19.4% |
+| test | 2016–2018 | 10,021 | 21.9% |
+| future (not used for training or testing) | ≥ 2019 | 16,062 | 28.6% |
+
+Label: 1 = TERMINATED or WITHDRAWN, 0 = COMPLETED.
+
+**Features (20):** phase, sponsor class, allocation, masking, primary purpose, sex, 8 intervention-type
+flags, number of intervention types, number of conditions, min/max eligible age, has-max-age flag,
+healthy volunteers. Location features were removed (ADR-0012).
+
+## Metrics (test set, 2016–2018)
+| Metric | Baseline (LR) | LightGBM (champion) |
 |---|---|---|
-| ROC-AUC | TBD | TBD |
-| PR-AUC | TBD | TBD |
-| Brier score | TBD | TBD |
+| ROC-AUC | 0.5918 | **0.6119** |
+| PR-AUC (base rate 0.2185) | 0.2811 | **0.2874** |
+| Brier score (lower is better) | 0.1699 | **0.1686** |
+| Mean predicted risk vs. real rate | 0.171 vs 0.219 | 0.171 vs 0.219 |
 
-Slices (ROC-AUC by phase, sponsor class, therapeutic area): TBD
+**Ranking value:** the 10% of trials with the highest predicted risk failed 34.4% of the time, versus 9.5%
+for the lowest 10% (3.6×).
 
-## Explainability
-Top global SHAP features: TBD
+## Calibration
+Trials sorted into 10 equal-size groups by predicted risk (predicted → observed failure rate):
+
+| Group | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Predicted | 6.5% | 10.8% | 12.8% | 14.4% | 16.0% | 17.5% | 19.2% | 20.8% | 24.5% | 28.9% |
+| Observed | 9.5% | 16.3% | 16.6% | 18.1% | 20.9% | 23.5% | 25.0% | 24.6% | 29.9% | 34.4% |
+
+The order is right (risk rises across groups), but every group is **under-predicted by ~3–6 points**.
+Cause: prior shift; the model learned on trials with a 15.8% failure rate and is tested on 21.9%.
+**Use the scores for ranking, not as exact probabilities**, until the model is recalibrated.
+
+## Explainability (SHAP, test set)
+Share of total impact (mean |SHAP|):
+
+| Feature | Share |
+|---|---|
+| sponsor_class | 18.7% |
+| healthy_volunteers | 13.9% |
+| phase | 13.0% |
+| min_age_years | 12.5% |
+| masking | 9.5% |
+| max_age_years | 7.6% |
+| has_behavioral | 5.2% |
+| has_drug | 3.9% |
+
+Direction of the main effects (average SHAP push, with the real failure rate in brackets):
+- Sponsor OTHER (universities, hospitals) raises risk (24.4%); INDUSTRY lowers it (19.4%)
+- Phase 2 raises risk (25.0%); phase 3 lowers it (17.9%)
+- Trials that accept healthy volunteers have much lower risk (11.8% vs 23.1%)
+- No masking (open-label) raises risk (25.8%); double masking lowers it (17.2%)
+
+These directions agree with the real failure rates and with domain expectations, which supports trusting
+the explanations. Per-trial explanations are available through SHAP (planned `/explain` API endpoint).
 
 ## Limitations and risks
-- **Residual leakage:** the API returns the current record; some fields (sites, conditions) may be
-  edited after the start date. No historical snapshots are available (ADR-0005).
-- **Censoring:** trials after 2018 are excluded from testing to avoid bias toward fast failures.
-- **Label noise:** WITHDRAWN (never enrolled) and TERMINATED (stopped early) are merged; reasons differ.
-- **Public data only:** no sponsor-internal signals (budget, site performance).
+- **Residual leakage:** the API returns each trial's current record; fields such as conditions and
+  eligibility can be edited after the start date, and no start-day snapshots are available (ADR-0005).
+- **Location features removed:** they carried post-start information for withdrawn trials (ADR-0012);
+  the "with location" variant scored 0.65 ROC-AUC but is not used.
+- **Censoring:** trials starting after 2018 are excluded from testing because recent finished trials are
+  mostly fast failures (ADR-0004).
+- **Calibration:** probabilities are too low on newer trials (see above).
+- **Label definition:** WITHDRAWN (never enrolled) and TERMINATED (stopped early) are merged into one
+  label although their causes differ.
+- **Modest performance:** ROC-AUC 0.61 means many high-risk flags will be trials that complete. The model
+  supports prioritizing reviews; it does not predict individual outcomes reliably.
+- **Public data only:** no sponsor-internal signals (budget, site performance, enrollment progress).
 
 ## Ethical considerations
-A high risk score must not be used to stop a trial automatically. It should start a human review.
+A high risk score must never stop or deprioritize a trial automatically. It should start a human review
+of the specific drivers shown by SHAP. Sponsor type is a strong feature; teams should not read it as a
+judgment of any individual sponsor's quality.
+
+## Roadmap
+Recalibration on recent trials · start-day snapshots to re-test location features · survival model to
+use unfinished trials · separate models for TERMINATED vs WITHDRAWN.
