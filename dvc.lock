@@ -86,3 +86,27 @@ stages:
       hash: md5
       md5: d4becbc9dbdea86f4b31b68a80c64ade
       size: 3075300
+  features:
+    cmd: python -m src.features.build_features
+    deps:
+    - path: data/processed/trials_clean.parquet
+      hash: md5
+      md5: d4becbc9dbdea86f4b31b68a80c64ade
+      size: 3075300
+    - path: src/features/build_features.py
+      hash: md5
+      md5: f149d5ca2668be750f25476f56c2a176
+      size: 2947
+    params:
+      params.yaml:
+        features:
+          input_path: data/processed/trials_clean.parquet
+          output_path: data/features/features.parquet
+          train_end_year: 2013
+          val_end_year: 2015
+          test_end_year: 2018
+    outs:
+    - path: data/features/features.parquet
+      hash: md5
+      md5: c976da89d553a99bd3ee677fd0e97f77
+      size: 1525743
