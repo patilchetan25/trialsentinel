@@ -9,8 +9,8 @@ import mlflow
 import pandas as pd
 import yaml
 
-from src.features.build_features import CATEGORICAL
-from src.training.train_baseline import NOT_FEATURES, TARGET, evaluate
+from src.evaluation.metrics import evaluate
+from src.features.build_features import CATEGORICAL, NOT_FEATURES, TARGET
 
 
 def to_category(df: pd.DataFrame, categories: dict) -> pd.DataFrame:

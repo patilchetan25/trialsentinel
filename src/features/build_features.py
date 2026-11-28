@@ -15,6 +15,9 @@ LEAKY_COLUMNS = [
     "ingested_at",
 ]
 LABELS = ["is_failed", "enrollment_months"]
+TARGET = "is_failed"
+# Columns in the feature table that are NOT model inputs
+NOT_FEATURES = ["nct_id", "start_date", *LABELS, "split"]
 CATEGORICAL = [
     "phase",
     "sponsor_class",

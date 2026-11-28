@@ -44,6 +44,8 @@ stages:
     cmd: python -m src.training.train_baseline
     deps:
       - src/training/train_baseline.py
+      - src/evaluation/metrics.py
+      - src/features/build_features.py
       - data/features/features.parquet
     params:
       - baseline
@@ -57,7 +59,8 @@ stages:
     cmd: python -m src.training.train_lgbm
     deps:
       - src/training/train_lgbm.py
-      - src/training/train_baseline.py
+      - src/evaluation/metrics.py
+      - src/features/build_features.py
       - data/features/features.parquet
     params:
       - lgbm
