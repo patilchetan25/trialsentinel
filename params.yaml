@@ -46,6 +46,7 @@ training:
 lgbm:
   features_path: "data/features/features.parquet"
   model_path: "models/lgbm.joblib"
+  run_id_path: "reports/lgbm_run_id.txt"
   metrics_path: "reports/lgbm_metrics.json"
   early_stopping_rounds: 200     # stop if val AUC hasn't improved for 200 trees
   model:                         # passed straight to LGBMClassifier
@@ -58,3 +59,11 @@ lgbm:
     colsample_bytree: 0.8        # ...and 80% of features
     reg_lambda: 1.0              # penalty on large leaf values
     random_state: 42
+
+promote:
+  model_name: "trialsentinel-risk"
+  metric: "roc_auc"
+  candidate_metrics: "reports/lgbm_metrics.json"
+  baseline_metrics: "reports/baseline_metrics.json"
+  run_id_path: "reports/lgbm_run_id.txt"
+  decision_path: "reports/promotion.json"
