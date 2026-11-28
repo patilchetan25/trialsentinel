@@ -16,3 +16,4 @@ Status is Accepted unless noted.
 | [0009](0009-region-us-east-1.md) | Region us-east-1 |
 | [0010](0010-aws-cdk-python.md) | AWS CDK in Python for infrastructure |
 | [0011](0011-sagemaker-pipelines-and-registry.md) | SageMaker Pipelines + Model Registry for the gate |
+| [0012](0012-drop-location-features.md) | Drop location features (possible post-start leakage) |

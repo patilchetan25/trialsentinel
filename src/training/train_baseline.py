@@ -52,10 +52,11 @@ def evaluate(y_true: pd.Series, y_prob) -> dict:
 def main() -> None:
     """Train on train, measure on train/val/test, save model + metrics."""
     with open("params.yaml") as f:
-        cfg = yaml.safe_load(f)["baseline"]
+        params = yaml.safe_load(f)
+    cfg, drop = params["baseline"], params["training"]["drop_features"]
 
     df = pd.read_parquet(cfg["features_path"])
-    numeric = [c for c in df.columns if c not in NOT_FEATURES + CATEGORICAL]
+    numeric = [c for c in df.columns if c not in NOT_FEATURES + CATEGORICAL + drop]
     features = CATEGORICAL + numeric
 
     train = df[df["split"] == "train"]

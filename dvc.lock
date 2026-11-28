@@ -119,8 +119,8 @@ stages:
       size: 1525743
     - path: src/training/train_baseline.py
       hash: md5
-      md5: f936503ef1acdf500c091064c6a99e22
-      size: 2757
+      md5: 54625e0041d88430f7ffb1f7ce2115e1
+      size: 2827
     params:
       params.yaml:
         baseline:
@@ -129,12 +129,63 @@ stages:
           metrics_path: reports/baseline_metrics.json
           random_state: 42
           max_iter: 1000
+        training:
+          drop_features:
+          - num_sites
+          - n_countries
+          - is_us
     outs:
     - path: models/baseline.joblib
       hash: md5
-      md5: 2f01677cfc2a3924114c27023826ee3c
-      size: 7114
+      md5: 1cd5f6eec93258a64ea8189d8ef23e74
+      size: 6874
     - path: reports/baseline_metrics.json
       hash: md5
-      md5: cd558812b2cc6f3f517d1ae089b0c6a0
+      md5: 9eb9a1fb66a659914ab30997d23ef7ae
       size: 397
+  train_lgbm:
+    cmd: python -m src.training.train_lgbm
+    deps:
+    - path: data/features/features.parquet
+      hash: md5
+      md5: c976da89d553a99bd3ee677fd0e97f77
+      size: 1525743
+    - path: src/training/train_baseline.py
+      hash: md5
+      md5: 54625e0041d88430f7ffb1f7ce2115e1
+      size: 2827
+    - path: src/training/train_lgbm.py
+      hash: md5
+      md5: f75644b66bbed4833e23f188692d8cf1
+      size: 2941
+    params:
+      params.yaml:
+        lgbm:
+          features_path: data/features/features.parquet
+          model_path: models/lgbm.joblib
+          metrics_path: reports/lgbm_metrics.json
+          early_stopping_rounds: 200
+          model:
+            n_estimators: 3000
+            learning_rate: 0.03
+            num_leaves: 15
+            min_child_samples: 400
+            subsample: 0.8
+            subsample_freq: 1
+            colsample_bytree: 0.8
+            reg_lambda: 1.0
+            random_state: 42
+        training:
+          drop_features:
+          - num_sites
+          - n_countries
+          - is_us
+    outs:
+    - path: models/lgbm.joblib
+      hash: md5
+      md5: 21197012a4ea17e62e0a0e04051931ad
+      size: 354829
+    - path: reports/lgbm_metrics.json
+      hash: md5
+      md5: 5ed2855b30d6e3ad523d11370f3989d1
+      size: 396

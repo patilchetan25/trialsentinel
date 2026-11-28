@@ -47,8 +47,23 @@ stages:
       - data/features/features.parquet
     params:
       - baseline
+      - training
     outs:
       - models/baseline.joblib
     metrics:
       - reports/baseline_metrics.json:
+          cache: false
+  train_lgbm:
+    cmd: python -m src.training.train_lgbm
+    deps:
+      - src/training/train_lgbm.py
+      - src/training/train_baseline.py
+      - data/features/features.parquet
+    params:
+      - lgbm
+      - training
+    outs:
+      - models/lgbm.joblib
+    metrics:
+      - reports/lgbm_metrics.json:
           cache: false

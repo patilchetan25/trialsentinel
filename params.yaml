@@ -39,3 +39,22 @@ baseline:
   metrics_path: "reports/baseline_metrics.json"
   random_state: 42      # fixed seed = same result every run
   max_iter: 1000
+
+training:
+  drop_features: ["num_sites", "n_countries", "is_us"]  # ADR-0012: possible post-start leakage
+
+lgbm:
+  features_path: "data/features/features.parquet"
+  model_path: "models/lgbm.joblib"
+  metrics_path: "reports/lgbm_metrics.json"
+  early_stopping_rounds: 200     # stop if val AUC hasn't improved for 200 trees
+  model:                         # passed straight to LGBMClassifier
+    n_estimators: 3000           # max trees; early stopping picks the real number
+    learning_rate: 0.03          # how much each tree corrects (small = careful)
+    num_leaves: 15               # tree size: smaller = simpler model
+    min_child_samples: 400       # each leaf needs 400+ trials: less overfitting
+    subsample: 0.8               # each tree sees 80% of rows...
+    subsample_freq: 1            # ...resampled every tree
+    colsample_bytree: 0.8        # ...and 80% of features
+    reg_lambda: 1.0              # penalty on large leaf values
+    random_state: 42
