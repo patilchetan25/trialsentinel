@@ -28,9 +28,13 @@ The API returns the trial **as it looks today**, not on the start day. So:
 | phase, conditions, intervention types | `whyStopped` (analysis only) |
 | sponsor class, allocation, masking, primary purpose | completion dates, last update dates |
 | start date (year, month) | results, `hasResults` |
-| planned enrollment (only when type = ANTICIPATED) | actual enrollment (type = ACTUAL) |
+| planned enrollment (only when type = ESTIMATED; rare on finished trials, see note) | actual enrollment (type = ACTUAL) |
 | eligibility (age range, sex, healthy volunteers) | `overallStatus` (it is the label) |
 | countries, number of sites (see residual risk) | any field updated after start |
+
+**Note on enrollment:** the API overwrites the planned count with the actual count when a trial ends.
+In a 1,000-trial sample, only 35 finished trials still had an ESTIMATED count. So planned enrollment is
+mostly unavailable without leakage (ADR-0003).
 
 **Residual risk (ADR-0005):** sites and conditions can be edited after the start date, and API v2
 has no historical snapshots. We document this in the model card instead of hiding it.
