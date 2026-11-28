@@ -35,6 +35,7 @@ def tiny_clean_table() -> pd.DataFrame:
         }
     )
 
+
 def test_no_leaky_columns_in_features():
     features = make_features(tiny_clean_table())
     leaked = [c for c in LEAKY_COLUMNS if c in features.columns]

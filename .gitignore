@@ -13,3 +13,7 @@ __pycache__/
 
 # Mac system file
 .DS_Store
+
+# MLflow local tracking (database + artifacts)
+mlflow.db
+mlruns/

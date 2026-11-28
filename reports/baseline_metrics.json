@@ -1,23 +1,23 @@
 {
   "train": {
-    "roc_auc": 0.6326,
-    "pr_auc": 0.2381,
-    "brier": 0.1286,
+    "roc_auc": 0.6235,
+    "pr_auc": 0.2259,
+    "brier": 0.1293,
     "base_rate": 0.1576,
     "mean_pred": 0.1576
   },
   "val": {
-    "roc_auc": 0.6239,
-    "pr_auc": 0.2687,
-    "brier": 0.1528,
+    "roc_auc": 0.6117,
+    "pr_auc": 0.2568,
+    "brier": 0.1535,
     "base_rate": 0.194,
-    "mean_pred": 0.1635
+    "mean_pred": 0.1656
   },
   "test": {
-    "roc_auc": 0.6025,
-    "pr_auc": 0.2902,
-    "brier": 0.1693,
+    "roc_auc": 0.5918,
+    "pr_auc": 0.2811,
+    "brier": 0.1699,
     "base_rate": 0.2185,
-    "mean_pred": 0.1691
+    "mean_pred": 0.1705
   }
 }

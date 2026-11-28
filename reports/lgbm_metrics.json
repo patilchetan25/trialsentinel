@@ -1,0 +1,23 @@
+{
+  "train": {
+    "roc_auc": 0.6582,
+    "pr_auc": 0.2531,
+    "brier": 0.1272,
+    "base_rate": 0.1576,
+    "mean_pred": 0.1574
+  },
+  "val": {
+    "roc_auc": 0.626,
+    "pr_auc": 0.2617,
+    "brier": 0.1528,
+    "base_rate": 0.194,
+    "mean_pred": 0.1655
+  },
+  "test": {
+    "roc_auc": 0.6119,
+    "pr_auc": 0.2874,
+    "brier": 0.1686,
+    "base_rate": 0.2185,
+    "mean_pred": 0.1713
+  }
+}
