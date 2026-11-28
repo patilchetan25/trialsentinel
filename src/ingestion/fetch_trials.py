@@ -35,6 +35,28 @@ def fetch_page(cfg: dict, params: dict, page_token: str | None = None) -> dict:
         except requests.RequestException as err:
             if attempt == cfg["max_retries"]:
                 raise                    # out of retries: let the error go up
-            wait = 2 ** attempt          # 2, 4, 8 seconds
+            wait = 2 ** attempt           # 2s, then 4s (no wait after the last try)
             print(f"Attempt {attempt} failed ({err}). Retrying in {wait}s...")
             time.sleep(wait)
+
+def fetch_all(cfg: dict) -> list[dict]:
+    """Download all pages (or up to max_pages) and return one list of studies."""
+    params = build_query(cfg)
+    studies: list[dict] = []
+    page_token = None
+    page = 0
+
+    while True:
+        data = fetch_page(cfg, params, page_token)
+        studies.extend(data.get("studies", []))  # add this page's trials to our list
+        page += 1
+        print(f"Page {page}: {len(studies)} studies so far")
+
+        page_token = data.get("nextPageToken")
+        if not page_token:                        # no token = this was the last page
+            break
+        if cfg["max_pages"] and page >= cfg["max_pages"]:  # stop early on test runs
+            break
+        time.sleep(0.2)                           # short pause: be polite to the API
+
+    return studies
