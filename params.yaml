@@ -75,3 +75,7 @@ explain:
   plot_path: "reports/figures/shap_summary.png"
   category_columns: ["sponsor_class", "phase", "masking", "healthy_volunteers"]
   calibration_bins: 10
+
+export:
+  model_name: "trialsentinel-risk"
+  output_dir: "models/serving"

@@ -100,3 +100,14 @@ stages:
           cache: false
       - reports/figures/shap_summary.png:
           cache: false
+
+  export:
+    cmd: python -m src.serving.export
+    deps:
+      - src/serving/export.py
+      - reports/promotion.json
+    params:
+      - export
+    outs:
+      - models/serving/model.txt
+      - models/serving/model_meta.json

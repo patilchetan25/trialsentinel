@@ -1,0 +1,37 @@
+"""Export the champion for serving: LightGBM text model + JSON metadata (no pandas/MLflow needed)."""
+
+import json
+from pathlib import Path
+
+import mlflow
+import yaml
+from mlflow import MlflowClient
+
+
+def main() -> None:
+    """Write model.txt and model_meta.json for the current @champion."""
+    with open("params.yaml") as f:
+        cfg = yaml.safe_load(f)["export"]
+
+    mlflow.set_tracking_uri("sqlite:///mlflow.db")
+    version = MlflowClient().get_model_version_by_alias(cfg["model_name"], "champion")
+    model = mlflow.pyfunc.load_model(f"models:/{cfg['model_name']}@champion")
+    bundle = model.unwrap_python_model().bundle
+
+    out = Path(cfg["output_dir"])
+    out.mkdir(parents=True, exist_ok=True)
+    bundle["model"].booster_.save_model(out / "model.txt")
+    meta = {
+        "model_name": cfg["model_name"],
+        "model_version": version.version,
+        "run_id": version.run_id,
+        "features": bundle["features"],
+        "categories": {col: list(cats) for col, cats in bundle["categories"].items()},
+    }
+    with open(out / "model_meta.json", "w") as f:
+        json.dump(meta, f, indent=2)
+    print(f"Exported {cfg['model_name']} v{version.version} -> {out}")
+
+
+if __name__ == "__main__":
+    main()

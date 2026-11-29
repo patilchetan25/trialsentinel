@@ -276,3 +276,28 @@ stages:
       hash: md5
       md5: 0d55d084525210e291e6a76562293faa
       size: 87503
+  export:
+    cmd: python -m src.serving.export
+    deps:
+    - path: reports/promotion.json
+      hash: md5
+      md5: e6f1fa3ad2c70f40989c6a753bcd14cf
+      size: 113
+    - path: src/serving/export.py
+      hash: md5
+      md5: 909cc3f70e9f03f3b22a9d905b19e0e1
+      size: 1234
+    params:
+      params.yaml:
+        export:
+          model_name: trialsentinel-risk
+          output_dir: models/serving
+    outs:
+    - path: models/serving/model.txt
+      hash: md5
+      md5: 88210e71877f065729a889130fe3eb6e
+      size: 336595
+    - path: models/serving/model_meta.json
+      hash: md5
+      md5: f505483835f8b5841d8efcaa8461d838
+      size: 1350

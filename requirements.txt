@@ -11,3 +11,6 @@ lightgbm     # gradient-boosted trees (main model)
 mlflow       # experiment tracking
 shap         # model explanations
 matplotlib   # plots
+fastapi      # web API framework
+uvicorn      # server that runs the API
+httpx        # needed by FastAPI TestClient (tests)

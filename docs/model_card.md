@@ -96,6 +96,9 @@ the explanations. Per-trial explanations are available through SHAP (planned `/e
 - **Modest performance:** ROC-AUC 0.61 means many high-risk flags will be trials that complete. The model
   supports prioritizing reviews; it does not predict individual outcomes reliably.
 - **Public data only:** no sponsor-internal signals (budget, site performance, enrollment progress).
+- **No disease or drug identity:** the model uses the number of conditions and the intervention *type*,
+  not which disease or which drug. A cancer trial and a migraine trial with the same design get the same
+  score. Roadmap: a therapeutic-area feature from condition names.
 
 ## Ethical considerations
 A high risk score must never stop or deprioritize a trial automatically. It should start a human review
