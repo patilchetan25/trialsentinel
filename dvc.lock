@@ -119,8 +119,8 @@ stages:
       size: 1525743
     - path: src/evaluation/metrics.py
       hash: md5
-      md5: c22f2de48659f7e146b4e9d709342f8a
-      size: 635
+      md5: 91523111fab3ae5837b03f047a89e05a
+      size: 1153
     - path: src/features/build_features.py
       hash: md5
       md5: 312da132625a020b885e7d6bb1fd4231
@@ -160,8 +160,8 @@ stages:
       size: 1525743
     - path: src/evaluation/metrics.py
       hash: md5
-      md5: c22f2de48659f7e146b4e9d709342f8a
-      size: 635
+      md5: 91523111fab3ae5837b03f047a89e05a
+      size: 1153
     - path: src/features/build_features.py
       hash: md5
       md5: 312da132625a020b885e7d6bb1fd4231
@@ -204,7 +204,7 @@ stages:
       size: 396
     - path: reports/lgbm_run_id.txt
       hash: md5
-      md5: f81f6ddf763fdb9f18505d7d0d6556b6
+      md5: 79ec1d95d3e92ee0e0a840ff1b23c724
       size: 32
   promote:
     cmd: python -m src.training.promote
@@ -219,7 +219,7 @@ stages:
       size: 396
     - path: reports/lgbm_run_id.txt
       hash: md5
-      md5: f81f6ddf763fdb9f18505d7d0d6556b6
+      md5: 79ec1d95d3e92ee0e0a840ff1b23c724
       size: 32
     - path: src/training/promote.py
       hash: md5
@@ -237,7 +237,7 @@ stages:
     outs:
     - path: reports/promotion.json
       hash: md5
-      md5: e6f1fa3ad2c70f40989c6a753bcd14cf
+      md5: ceb87e6dc2f1af61929bd73148fa4081
       size: 113
   explain:
     cmd: python -m src.evaluation.explain
@@ -248,7 +248,7 @@ stages:
       size: 1525743
     - path: reports/promotion.json
       hash: md5
-      md5: e6f1fa3ad2c70f40989c6a753bcd14cf
+      md5: ceb87e6dc2f1af61929bd73148fa4081
       size: 113
     - path: src/evaluation/explain.py
       hash: md5
@@ -274,14 +274,14 @@ stages:
       size: 3595
     - path: reports/figures/shap_summary.png
       hash: md5
-      md5: 0d55d084525210e291e6a76562293faa
-      size: 87503
+      md5: e759e05189aa17b48b1011e729a54c78
+      size: 87822
   export:
     cmd: python -m src.serving.export
     deps:
     - path: reports/promotion.json
       hash: md5
-      md5: e6f1fa3ad2c70f40989c6a753bcd14cf
+      md5: ceb87e6dc2f1af61929bd73148fa4081
       size: 113
     - path: src/serving/export.py
       hash: md5
@@ -301,3 +301,57 @@ stages:
       hash: md5
       md5: f505483835f8b5841d8efcaa8461d838
       size: 1350
+  train_duration:
+    cmd: python -m src.training.train_duration
+    deps:
+    - path: data/features/features.parquet
+      hash: md5
+      md5: c976da89d553a99bd3ee677fd0e97f77
+      size: 1525743
+    - path: src/evaluation/metrics.py
+      hash: md5
+      md5: 91523111fab3ae5837b03f047a89e05a
+      size: 1153
+    - path: src/features/build_features.py
+      hash: md5
+      md5: 312da132625a020b885e7d6bb1fd4231
+      size: 3083
+    - path: src/training/train_duration.py
+      hash: md5
+      md5: 3bce9a550c992b19ade61671e215cb22
+      size: 3139
+    - path: src/training/train_lgbm.py
+      hash: md5
+      md5: 6a580f20d44ba76d77b48b0d58d23df7
+      size: 3589
+    params:
+      params.yaml:
+        duration:
+          features_path: data/features/features.parquet
+          model_path: models/duration.joblib
+          metrics_path: reports/duration_metrics.json
+          early_stopping_rounds: 200
+          model:
+            n_estimators: 3000
+            learning_rate: 0.03
+            num_leaves: 15
+            min_child_samples: 400
+            subsample: 0.8
+            subsample_freq: 1
+            colsample_bytree: 0.8
+            reg_lambda: 1.0
+            random_state: 42
+        training:
+          drop_features:
+          - num_sites
+          - n_countries
+          - is_us
+    outs:
+    - path: models/duration.joblib
+      hash: md5
+      md5: c9b598550e0b1713fd75f9613ccb8698
+      size: 1855497
+    - path: reports/duration_metrics.json
+      hash: md5
+      md5: 4260e7b9d12eddf65824501337bf98ae
+      size: 953

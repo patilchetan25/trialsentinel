@@ -13,3 +13,15 @@ def evaluate(y_true: pd.Series, y_prob) -> dict:
         "base_rate": round(float(y_true.mean()), 4),
         "mean_pred": round(float(y_prob.mean()), 4),
     }
+
+
+def evaluate_regression(y_true: pd.Series, y_pred) -> dict:
+    """Errors in months: average, typical (median), and share within 6 months."""
+    err = (pd.Series(y_pred, index=y_true.index) - y_true).abs()
+    return {
+        "mae_months": round(float(err.mean()), 2),
+        "median_ae_months": round(float(err.median()), 2),
+        "within_6_months": round(float((err <= 6).mean()), 4),
+        "mean_true": round(float(y_true.mean()), 2),
+        "mean_pred": round(float(pd.Series(y_pred).mean()), 2),
+    }

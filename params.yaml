@@ -79,3 +79,19 @@ explain:
 export:
   model_name: "trialsentinel-risk"
   output_dir: "models/serving"
+
+duration:
+  features_path: "data/features/features.parquet"
+  model_path: "models/duration.joblib"
+  metrics_path: "reports/duration_metrics.json"
+  early_stopping_rounds: 200
+  model:
+    n_estimators: 3000
+    learning_rate: 0.03
+    num_leaves: 15
+    min_child_samples: 400
+    subsample: 0.8
+    subsample_freq: 1
+    colsample_bytree: 0.8
+    reg_lambda: 1.0
+    random_state: 42

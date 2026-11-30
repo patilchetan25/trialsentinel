@@ -111,3 +111,20 @@ stages:
     outs:
       - models/serving/model.txt
       - models/serving/model_meta.json
+
+  train_duration:
+    cmd: python -m src.training.train_duration
+    deps:
+      - src/training/train_duration.py
+      - src/training/train_lgbm.py
+      - src/evaluation/metrics.py
+      - src/features/build_features.py
+      - data/features/features.parquet
+    params:
+      - duration
+      - training
+    outs:
+      - models/duration.joblib
+    metrics:
+      - reports/duration_metrics.json:
+          cache: false
