@@ -478,3 +478,26 @@ stages:
       hash: md5
       md5: f182527ddd97b5df046646b0e2423773
       size: 33257660
+  embed_documents:
+    cmd: python -m src.agent.embed_documents
+    deps:
+    - path: data/documents/documents.parquet
+      hash: md5
+      md5: f182527ddd97b5df046646b0e2423773
+      size: 33257660
+    - path: src/agent/embed_documents.py
+      hash: md5
+      md5: 271a4ec66610ce1f5283339eb6a73499
+      size: 1079
+    params:
+      params.yaml:
+        embeddings:
+          documents_path: data/documents/documents.parquet
+          model_name: sentence-transformers/all-MiniLM-L6-v2
+          batch_size: 64
+          output_path: data/documents/embeddings.npz
+    outs:
+    - path: data/documents/embeddings.npz
+      hash: md5
+      md5: 3f6ac961e96891bb27d84181a042ea03
+      size: 125147566

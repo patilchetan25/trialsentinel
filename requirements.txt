@@ -15,3 +15,4 @@ fastapi      # web API framework
 uvicorn      # server that runs the API
 httpx        # needed by FastAPI TestClient (tests)
 rank-bm25    # keyword search (BM25)
+sentence-transformers  # embedding models (meaning search)

@@ -118,3 +118,9 @@ documents:
   texts_path: "data/documents/trial_texts.parquet"
   clean_path: "data/processed/trials_clean.parquet"
   output_path: "data/documents/documents.parquet"
+
+embeddings:
+  documents_path: "data/documents/documents.parquet"
+  model_name: "sentence-transformers/all-MiniLM-L6-v2"
+  batch_size: 64
+  output_path: "data/documents/embeddings.npz"
