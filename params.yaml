@@ -113,3 +113,8 @@ texts:
   fields: "NCTId,BriefTitle,BriefSummary,Keyword,InterventionName"
   max_pages: null              # null = all pages
   output_path: "data/documents/trial_texts.parquet"
+
+documents:
+  texts_path: "data/documents/trial_texts.parquet"
+  clean_path: "data/processed/trials_clean.parquet"
+  output_path: "data/documents/documents.parquet"

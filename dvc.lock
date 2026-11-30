@@ -452,3 +452,29 @@ stages:
       hash: md5
       md5: 847c36198af228a33b1cdee06472e2e2
       size: 37131717
+  build_documents:
+    cmd: python -m src.agent.build_documents
+    deps:
+    - path: data/documents/trial_texts.parquet
+      hash: md5
+      md5: 847c36198af228a33b1cdee06472e2e2
+      size: 37131717
+    - path: data/processed/trials_clean.parquet
+      hash: md5
+      md5: d4becbc9dbdea86f4b31b68a80c64ade
+      size: 3075300
+    - path: src/agent/build_documents.py
+      hash: md5
+      md5: d2419aeda5fe81fcc6bb9b16ac451b37
+      size: 1648
+    params:
+      params.yaml:
+        documents:
+          texts_path: data/documents/trial_texts.parquet
+          clean_path: data/processed/trials_clean.parquet
+          output_path: data/documents/documents.parquet
+    outs:
+    - path: data/documents/documents.parquet
+      hash: md5
+      md5: f182527ddd97b5df046646b0e2423773
+      size: 33257660
