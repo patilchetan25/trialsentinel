@@ -415,3 +415,89 @@ stages:
       hash: md5
       md5: dbe9f23dc0065e61d6a286a38cceaa96
       size: 108
+  fetch_texts:
+    cmd: python -m src.agent.fetch_texts
+    deps:
+    - path: src/agent/fetch_texts.py
+      hash: md5
+      md5: 405e62a913bb6ff6b01ae2a87e65b31e
+      size: 2015
+    - path: src/ingestion/fetch_trials.py
+      hash: md5
+      md5: 85d671e0c1e779bf6ed8279b2e03b926
+      size: 5758
+    params:
+      params.yaml:
+        ingestion:
+          base_url: https://clinicaltrials.gov/api/v2/studies
+          page_size: 1000
+          max_pages:
+          timeout_seconds: 30
+          max_retries: 3
+          study_type: INTERVENTIONAL
+          phases:
+          - PHASE2
+          - PHASE3
+          statuses:
+          - COMPLETED
+          - TERMINATED
+          - WITHDRAWN
+          output_path: data/raw/trials.parquet
+        texts:
+          fields: NCTId,BriefTitle,BriefSummary,Keyword,InterventionName
+          max_pages:
+          output_path: data/documents/trial_texts.parquet
+    outs:
+    - path: data/documents/trial_texts.parquet
+      hash: md5
+      md5: 847c36198af228a33b1cdee06472e2e2
+      size: 37131717
+  build_documents:
+    cmd: python -m src.agent.build_documents
+    deps:
+    - path: data/documents/trial_texts.parquet
+      hash: md5
+      md5: 847c36198af228a33b1cdee06472e2e2
+      size: 37131717
+    - path: data/processed/trials_clean.parquet
+      hash: md5
+      md5: d4becbc9dbdea86f4b31b68a80c64ade
+      size: 3075300
+    - path: src/agent/build_documents.py
+      hash: md5
+      md5: d2419aeda5fe81fcc6bb9b16ac451b37
+      size: 1648
+    params:
+      params.yaml:
+        documents:
+          texts_path: data/documents/trial_texts.parquet
+          clean_path: data/processed/trials_clean.parquet
+          output_path: data/documents/documents.parquet
+    outs:
+    - path: data/documents/documents.parquet
+      hash: md5
+      md5: f182527ddd97b5df046646b0e2423773
+      size: 33257660
+  embed_documents:
+    cmd: python -m src.agent.embed_documents
+    deps:
+    - path: data/documents/documents.parquet
+      hash: md5
+      md5: f182527ddd97b5df046646b0e2423773
+      size: 33257660
+    - path: src/agent/embed_documents.py
+      hash: md5
+      md5: 271a4ec66610ce1f5283339eb6a73499
+      size: 1079
+    params:
+      params.yaml:
+        embeddings:
+          documents_path: data/documents/documents.parquet
+          model_name: sentence-transformers/all-MiniLM-L6-v2
+          batch_size: 64
+          output_path: data/documents/embeddings.npz
+    outs:
+    - path: data/documents/embeddings.npz
+      hash: md5
+      md5: 3f6ac961e96891bb27d84181a042ea03
+      size: 125147566

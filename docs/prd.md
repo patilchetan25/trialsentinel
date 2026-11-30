@@ -15,8 +15,9 @@ look risky, and why?
 1. **Risk score:** probability that a trial ends TERMINATED or WITHDRAWN (vs COMPLETED)
 2. **Enrollment duration:** predicted months from start to primary completion
 3. **Explanation:** top SHAP features for each prediction
-4. **Risk report:** an AI agent finds similar past trials, FDA labels and PubMed papers, and writes a
-   report where **every claim cites a source**
+4. **Risk report:** an AI agent finds similar past trials on ClinicalTrials.gov (what happened to them and
+   why) and writes a report, together with the model's risk, duration and top reasons, where **every claim
+   cites a source**
 5. **Audit trail:** every prediction and report is logged with the model version and sources
 
 **Decision support only.** A human makes every decision; the tool never acts by itself.

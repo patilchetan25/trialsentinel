@@ -108,3 +108,25 @@ promote_duration:
   baseline_key: "test_baseline"  # the median baseline lives in the same file
   run_id_path: "reports/duration_run_id.txt"
   decision_path: "reports/duration_promotion.json"
+
+texts:
+  fields: "NCTId,BriefTitle,BriefSummary,Keyword,InterventionName"
+  max_pages: null              # null = all pages
+  output_path: "data/documents/trial_texts.parquet"
+
+documents:
+  texts_path: "data/documents/trial_texts.parquet"
+  clean_path: "data/processed/trials_clean.parquet"
+  output_path: "data/documents/documents.parquet"
+
+embeddings:
+  documents_path: "data/documents/documents.parquet"
+  model_name: "sentence-transformers/all-MiniLM-L6-v2"
+  batch_size: 64
+  output_path: "data/documents/embeddings.npz"
+
+retrieval:
+  documents_path: "data/documents/documents.parquet"
+  vectors_path: "data/documents/embeddings.npz"
+  model_name: "sentence-transformers/all-MiniLM-L6-v2"
+  rrf_k: 60
