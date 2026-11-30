@@ -140,3 +140,8 @@ llm:
   fallback_model: "gemini-3.1-flash-lite"  # backup: same key, separate free-tier limit
   max_retries: 2                           # retry the primary before switching
   timeout_seconds: 60
+
+agent:
+  api_url: "http://127.0.0.1:8000"   # the risk API runs in its own process (no LightGBM in the agent)
+  max_attempts: 2                    # first try + 1 retry if the citation check fails
+  audit_path: "data/audit/agent_reports.jsonl"
