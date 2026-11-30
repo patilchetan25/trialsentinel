@@ -5,7 +5,9 @@
     "median_ae_months": 10.98,
     "within_6_months": 0.3012,
     "mean_true": 36.71,
-    "mean_pred": 29.63
+    "mean_pred": 29.63,
+    "range_coverage": 0.5002,
+    "range_width_median_months": 26.18
   },
   "train_baseline": {
     "mae_months": 22.12,
@@ -19,7 +21,9 @@
     "median_ae_months": 11.35,
     "within_6_months": 0.2959,
     "mean_true": 30.7,
-    "mean_pred": 27.89
+    "mean_pred": 27.89,
+    "range_coverage": 0.4801,
+    "range_width_median_months": 26.06
   },
   "val_baseline": {
     "mae_months": 18.35,
@@ -33,7 +37,9 @@
     "median_ae_months": 11.7,
     "within_6_months": 0.2868,
     "mean_true": 31.17,
-    "mean_pred": 28.65
+    "mean_pred": 28.65,
+    "range_coverage": 0.4803,
+    "range_width_median_months": 26.46
   },
   "test_baseline": {
     "mae_months": 17.66,

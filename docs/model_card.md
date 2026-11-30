@@ -83,6 +83,27 @@ Direction of the main effects (average SHAP push, with the real failure rate in 
 These directions agree with the real failure rates and with domain expectations, which supports trusting
 the explanations. Per-trial explanations are available through SHAP (planned `/explain` API endpoint).
 
+## Second model: enrollment duration
+- **Name / version:** `trialsentinel-duration` v1, `@champion` (gate: lower test MAE than the median
+  baseline and the current champion)
+- **Target:** months from start to primary completion, **completed trials only** (59,541). The prediction
+  means "how long, *if* the trial completes"; the risk score covers the chance it doesn't.
+- **Models:** three LightGBM regressors on log(1 + months): a middle estimate (L2) and 25th / 75th
+  percentile quantile models for a "likely" range. Same 20 features and leakage rules as the risk model.
+
+| Metric (test, 2016–2018, 7,824 trials) | Median baseline | LightGBM |
+|---|---|---|
+| Mean absolute error | 17.66 months | **15.64 months** |
+| Median absolute error | — | 11.7 months |
+| Within ±6 months | — | 28.7% |
+| 50% range: real duration inside | — | **48.0%** (target 50%) |
+| 50% range: typical width | — | 26.5 months |
+
+**Caveats:** errors are large (typical ~1 year) because public data lacks recruitment speed, site
+performance and funding. Censoring: recently finished trials are the fast ones (median 27.9 months in
+train vs 25.0 in test), so newer test sets are biased toward short durations. Present the range, not the
+single number. Roadmap: a survival model that also learns from trials still running.
+
 ## Limitations and risks
 - **Residual leakage:** the API returns each trial's current record; fields such as conditions and
   eligibility can be edited after the start date, and no start-day snapshots are available (ADR-0005).

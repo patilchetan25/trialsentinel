@@ -78,12 +78,15 @@ explain:
 
 export:
   model_name: "trialsentinel-risk"
+  duration_model_name: "trialsentinel-duration"
   output_dir: "models/serving"
 
 duration:
   features_path: "data/features/features.parquet"
   model_path: "models/duration.joblib"
   metrics_path: "reports/duration_metrics.json"
+  run_id_path: "reports/duration_run_id.txt"
+  range_quantiles: [0.25, 0.75]   # "likely" range = middle 50% of outcomes
   early_stopping_rounds: 200
   model:
     n_estimators: 3000
@@ -95,3 +98,13 @@ duration:
     colsample_bytree: 0.8
     reg_lambda: 1.0
     random_state: 42
+
+promote_duration:
+  model_name: "trialsentinel-duration"
+  metric: "mae_months"
+  higher_is_better: false        # an error: lower is better
+  candidate_metrics: "reports/duration_metrics.json"
+  baseline_metrics: "reports/duration_metrics.json"
+  baseline_key: "test_baseline"  # the median baseline lives in the same file
+  run_id_path: "reports/duration_run_id.txt"
+  decision_path: "reports/duration_promotion.json"

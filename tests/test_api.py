@@ -54,6 +54,13 @@ def test_predict_returns_probability(client):
     assert 0.0 <= response.json()["risk_score"] <= 1.0
 
 
+def test_predict_returns_duration_range(client):
+    body = client.post("/predict", json=TRIAL).json()
+    rng = body["months_range"]
+    assert rng["low"] <= body["predicted_months"] <= rng["high"]
+    assert rng["coverage"] == 0.5
+
+
 def test_lowercase_input_gives_same_score(client):
     messy = TRIAL | {
         "phase": " phase2 ",

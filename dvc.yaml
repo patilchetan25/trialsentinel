@@ -106,11 +106,16 @@ stages:
     deps:
       - src/serving/export.py
       - reports/promotion.json
+      - reports/duration_promotion.json
     params:
       - export
     outs:
       - models/serving/model.txt
       - models/serving/model_meta.json
+      - models/serving/duration_low.txt
+      - models/serving/duration_median.txt
+      - models/serving/duration_high.txt
+      - models/serving/duration_meta.json
 
   train_duration:
     cmd: python -m src.training.train_duration
@@ -125,6 +130,20 @@ stages:
       - training
     outs:
       - models/duration.joblib
+      - reports/duration_run_id.txt:
+          cache: false
     metrics:
       - reports/duration_metrics.json:
+          cache: false
+
+  promote_duration:
+    cmd: python -m src.training.promote promote_duration
+    deps:
+      - src/training/promote.py
+      - reports/duration_metrics.json
+      - reports/duration_run_id.txt
+    params:
+      - promote_duration
+    outs:
+      - reports/duration_promotion.json:
           cache: false

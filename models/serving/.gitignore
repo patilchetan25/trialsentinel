@@ -1,2 +1,6 @@
 /model.txt
 /model_meta.json
+/duration_low.txt
+/duration_median.txt
+/duration_high.txt
+/duration_meta.json
