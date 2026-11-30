@@ -108,3 +108,8 @@ promote_duration:
   baseline_key: "test_baseline"  # the median baseline lives in the same file
   run_id_path: "reports/duration_run_id.txt"
   decision_path: "reports/duration_promotion.json"
+
+texts:
+  fields: "NCTId,BriefTitle,BriefSummary,Keyword,InterventionName"
+  max_pages: null              # null = all pages
+  output_path: "data/documents/trial_texts.parquet"

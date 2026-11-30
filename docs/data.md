@@ -3,9 +3,10 @@
 ## Sources
 | Source | Use | Access |
 |---|---|---|
-| ClinicalTrials.gov API v2 (`https://clinicaltrials.gov/api/v2/studies`) | Main training data + RAG corpus (past trials) | Free, no key |
-| openFDA (drug labels, adverse events) | RAG corpus | Free, key optional |
-| PubMed (E-utilities) | RAG corpus (abstracts) | Free, key optional |
+| ClinicalTrials.gov API v2 (`https://clinicaltrials.gov/api/v2/studies`) | Main training data + the only RAG corpus (past trials: title, summary, keywords, drug names, why stopped) | Free, no key |
+
+PubMed and openFDA are out of scope: past trials (and why they stopped) are the most relevant evidence,
+and every citation points to a trial record a reviewer can open.
 
 ## Population
 Interventional trials, phase 2, phase 3 or phase 2/3, with a final status of

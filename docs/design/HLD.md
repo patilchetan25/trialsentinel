@@ -7,7 +7,7 @@
 **Functional**
 1. Predict failure risk (terminated/withdrawn) and enrollment duration for a trial at start time
 2. Explain each prediction (SHAP)
-3. Generate a cited risk report from similar past trials, FDA labels and PubMed
+3. Generate a cited risk report from similar past trials (ClinicalTrials.gov only)
 4. Log every prediction and report (audit trail)
 5. Detect drift, retrain, and promote a new model only if it is better
 
@@ -27,7 +27,7 @@
 
 ## 2. Load estimate
 - Trials: ~60k rows → Parquet ≈ 50–100 MB. Fits in one Lambda's memory, so **no Spark**.
-- RAG corpus: ~60k trial summaries + ~20k labels + ~50k abstracts ≈ **200k chunks**.
+- RAG corpus: ~90k past trials (one short document each: title, summary, keywords, drug names).
   Vectors at 512 dims × 4 bytes ≈ 400 MB. Fine for S3 Vectors.
 - Traffic: ≤ 10 req/s. Lambda concurrency default (1,000) is far above this.
 - LLM: ~7k tokens per report; ~100 reports/month during development.
@@ -41,9 +41,7 @@ flowchart LR
   DP --> LAKE[(S3 data lake)]
   LAKE --> MP[ML pipeline<br/>SageMaker Pipelines]
   MP --> REG[(Model Registry)]
-  FDA[(openFDA)] --> IX[RAG indexer]
-  PM[(PubMed)] --> IX
-  LAKE --> IX
+  LAKE --> IX[RAG indexer: trial texts]
   IX --> VEC[(S3 Vectors + BM25)]
   UI[Streamlit] --> API[API<br/>API Gateway + Lambda]
   API --> REG

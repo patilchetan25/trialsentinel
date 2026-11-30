@@ -415,3 +415,40 @@ stages:
       hash: md5
       md5: dbe9f23dc0065e61d6a286a38cceaa96
       size: 108
+  fetch_texts:
+    cmd: python -m src.agent.fetch_texts
+    deps:
+    - path: src/agent/fetch_texts.py
+      hash: md5
+      md5: 405e62a913bb6ff6b01ae2a87e65b31e
+      size: 2015
+    - path: src/ingestion/fetch_trials.py
+      hash: md5
+      md5: 85d671e0c1e779bf6ed8279b2e03b926
+      size: 5758
+    params:
+      params.yaml:
+        ingestion:
+          base_url: https://clinicaltrials.gov/api/v2/studies
+          page_size: 1000
+          max_pages:
+          timeout_seconds: 30
+          max_retries: 3
+          study_type: INTERVENTIONAL
+          phases:
+          - PHASE2
+          - PHASE3
+          statuses:
+          - COMPLETED
+          - TERMINATED
+          - WITHDRAWN
+          output_path: data/raw/trials.parquet
+        texts:
+          fields: NCTId,BriefTitle,BriefSummary,Keyword,InterventionName
+          max_pages:
+          output_path: data/documents/trial_texts.parquet
+    outs:
+    - path: data/documents/trial_texts.parquet
+      hash: md5
+      md5: 847c36198af228a33b1cdee06472e2e2
+      size: 37131717

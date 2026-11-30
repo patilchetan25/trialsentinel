@@ -147,3 +147,14 @@ stages:
     outs:
       - reports/duration_promotion.json:
           cache: false
+
+  fetch_texts:
+    cmd: python -m src.agent.fetch_texts
+    deps:
+      - src/agent/fetch_texts.py
+      - src/ingestion/fetch_trials.py
+    params:
+      - ingestion
+      - texts
+    outs:
+      - data/documents/trial_texts.parquet
