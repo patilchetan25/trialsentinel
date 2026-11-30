@@ -16,3 +16,7 @@ uvicorn      # server that runs the API
 httpx        # needed by FastAPI TestClient (tests)
 rank-bm25    # keyword search (BM25)
 sentence-transformers  # embedding models (meaning search)
+python-dotenv==1.2.4    # load secrets from .env
+langchain==1.5.2        # common LLM interface (init_chat_model, fallbacks)
+langchain-google-genai==4.5.3  # LangChain connector for Gemini
+langgraph==1.2.24       # the pipeline graph (Step 4c)
