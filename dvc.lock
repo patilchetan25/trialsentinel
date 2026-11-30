@@ -119,8 +119,8 @@ stages:
       size: 1525743
     - path: src/evaluation/metrics.py
       hash: md5
-      md5: c22f2de48659f7e146b4e9d709342f8a
-      size: 635
+      md5: 91523111fab3ae5837b03f047a89e05a
+      size: 1153
     - path: src/features/build_features.py
       hash: md5
       md5: 312da132625a020b885e7d6bb1fd4231
@@ -160,8 +160,8 @@ stages:
       size: 1525743
     - path: src/evaluation/metrics.py
       hash: md5
-      md5: c22f2de48659f7e146b4e9d709342f8a
-      size: 635
+      md5: 91523111fab3ae5837b03f047a89e05a
+      size: 1153
     - path: src/features/build_features.py
       hash: md5
       md5: 312da132625a020b885e7d6bb1fd4231
@@ -204,7 +204,7 @@ stages:
       size: 396
     - path: reports/lgbm_run_id.txt
       hash: md5
-      md5: f81f6ddf763fdb9f18505d7d0d6556b6
+      md5: 79ec1d95d3e92ee0e0a840ff1b23c724
       size: 32
   promote:
     cmd: python -m src.training.promote
@@ -219,12 +219,12 @@ stages:
       size: 396
     - path: reports/lgbm_run_id.txt
       hash: md5
-      md5: f81f6ddf763fdb9f18505d7d0d6556b6
+      md5: 79ec1d95d3e92ee0e0a840ff1b23c724
       size: 32
     - path: src/training/promote.py
       hash: md5
-      md5: 3185d8ba444f3c6b119641b255ffa0fe
-      size: 2215
+      md5: ad44947def2a01b39c02351ed2e5c218
+      size: 2730
     params:
       params.yaml:
         promote:
@@ -237,7 +237,7 @@ stages:
     outs:
     - path: reports/promotion.json
       hash: md5
-      md5: e6f1fa3ad2c70f40989c6a753bcd14cf
+      md5: 687e2e5e9e35c83582cc998dc0461211
       size: 113
   explain:
     cmd: python -m src.evaluation.explain
@@ -248,7 +248,7 @@ stages:
       size: 1525743
     - path: reports/promotion.json
       hash: md5
-      md5: e6f1fa3ad2c70f40989c6a753bcd14cf
+      md5: 687e2e5e9e35c83582cc998dc0461211
       size: 113
     - path: src/evaluation/explain.py
       hash: md5
@@ -274,25 +274,46 @@ stages:
       size: 3595
     - path: reports/figures/shap_summary.png
       hash: md5
-      md5: 0d55d084525210e291e6a76562293faa
-      size: 87503
+      md5: a4f272a1871ef5a3684a15aa0f52b5c3
+      size: 88182
   export:
     cmd: python -m src.serving.export
     deps:
+    - path: reports/duration_promotion.json
+      hash: md5
+      md5: dbe9f23dc0065e61d6a286a38cceaa96
+      size: 108
     - path: reports/promotion.json
       hash: md5
-      md5: e6f1fa3ad2c70f40989c6a753bcd14cf
+      md5: 687e2e5e9e35c83582cc998dc0461211
       size: 113
     - path: src/serving/export.py
       hash: md5
-      md5: 909cc3f70e9f03f3b22a9d905b19e0e1
-      size: 1234
+      md5: 423bdadd72e19d39ffcbf2c5acd3e86e
+      size: 2217
     params:
       params.yaml:
         export:
           model_name: trialsentinel-risk
+          duration_model_name: trialsentinel-duration
           output_dir: models/serving
     outs:
+    - path: models/serving/duration_high.txt
+      hash: md5
+      md5: 5832a15cd4dd518001edccc8ac27f179
+      size: 2704830
+    - path: models/serving/duration_low.txt
+      hash: md5
+      md5: efd539230db8267b26c17d2391329648
+      size: 1177055
+    - path: models/serving/duration_median.txt
+      hash: md5
+      md5: 146aca671fb1ca2903de25cb753ad5d3
+      size: 1825890
+    - path: models/serving/duration_meta.json
+      hash: md5
+      md5: 16e21db11aa6c8b8b5ddfde481c71ef1
+      size: 1388
     - path: models/serving/model.txt
       hash: md5
       md5: 88210e71877f065729a889130fe3eb6e
@@ -301,3 +322,96 @@ stages:
       hash: md5
       md5: f505483835f8b5841d8efcaa8461d838
       size: 1350
+  train_duration:
+    cmd: python -m src.training.train_duration
+    deps:
+    - path: data/features/features.parquet
+      hash: md5
+      md5: c976da89d553a99bd3ee677fd0e97f77
+      size: 1525743
+    - path: src/evaluation/metrics.py
+      hash: md5
+      md5: 91523111fab3ae5837b03f047a89e05a
+      size: 1153
+    - path: src/features/build_features.py
+      hash: md5
+      md5: 312da132625a020b885e7d6bb1fd4231
+      size: 3083
+    - path: src/training/train_duration.py
+      hash: md5
+      md5: 724ba40bfca8264e8af7ca8a33633642
+      size: 5598
+    - path: src/training/train_lgbm.py
+      hash: md5
+      md5: 6a580f20d44ba76d77b48b0d58d23df7
+      size: 3589
+    params:
+      params.yaml:
+        duration:
+          features_path: data/features/features.parquet
+          model_path: models/duration.joblib
+          metrics_path: reports/duration_metrics.json
+          run_id_path: reports/duration_run_id.txt
+          range_quantiles:
+          - 0.25
+          - 0.75
+          early_stopping_rounds: 200
+          model:
+            n_estimators: 3000
+            learning_rate: 0.03
+            num_leaves: 15
+            min_child_samples: 400
+            subsample: 0.8
+            subsample_freq: 1
+            colsample_bytree: 0.8
+            reg_lambda: 1.0
+            random_state: 42
+        training:
+          drop_features:
+          - num_sites
+          - n_countries
+          - is_us
+    outs:
+    - path: models/duration.joblib
+      hash: md5
+      md5: 0257e417cc9c2daf0615ec008ff47361
+      size: 5795570
+    - path: reports/duration_metrics.json
+      hash: md5
+      md5: 1764f5258c627cee59f4d8626c0e97de
+      size: 1163
+    - path: reports/duration_run_id.txt
+      hash: md5
+      md5: 6ae7b065ab043de7a88dbd80bc39e5cc
+      size: 32
+  promote_duration:
+    cmd: python -m src.training.promote promote_duration
+    deps:
+    - path: reports/duration_metrics.json
+      hash: md5
+      md5: 1764f5258c627cee59f4d8626c0e97de
+      size: 1163
+    - path: reports/duration_run_id.txt
+      hash: md5
+      md5: 6ae7b065ab043de7a88dbd80bc39e5cc
+      size: 32
+    - path: src/training/promote.py
+      hash: md5
+      md5: ad44947def2a01b39c02351ed2e5c218
+      size: 2730
+    params:
+      params.yaml:
+        promote_duration:
+          model_name: trialsentinel-duration
+          metric: mae_months
+          higher_is_better: false
+          candidate_metrics: reports/duration_metrics.json
+          baseline_metrics: reports/duration_metrics.json
+          baseline_key: test_baseline
+          run_id_path: reports/duration_run_id.txt
+          decision_path: reports/duration_promotion.json
+    outs:
+    - path: reports/duration_promotion.json
+      hash: md5
+      md5: dbe9f23dc0065e61d6a286a38cceaa96
+      size: 108
