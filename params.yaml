@@ -124,3 +124,9 @@ embeddings:
   model_name: "sentence-transformers/all-MiniLM-L6-v2"
   batch_size: 64
   output_path: "data/documents/embeddings.npz"
+
+retrieval:
+  documents_path: "data/documents/documents.parquet"
+  vectors_path: "data/documents/embeddings.npz"
+  model_name: "sentence-transformers/all-MiniLM-L6-v2"
+  rrf_k: 60
