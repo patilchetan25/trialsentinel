@@ -50,6 +50,7 @@ class ReportState(TypedDict, total=False):
     attempts: int
     faithfulness: dict
     tool_calls: list  # agent mode only (declared here: LangGraph passes a node only its typed keys)
+    request_id: str  # the audit log's ID for this report (returned by the API)
 
 
 def check_citations(report: str, allowed_ids: set, own_id: str | None) -> dict:
@@ -191,7 +192,7 @@ class ReportPipeline:
         path.parent.mkdir(parents=True, exist_ok=True)
         with path.open("a") as f:
             f.write(json.dumps(record, default=str) + "\n")
-        return {}
+        return {"request_id": record["request_id"]}
 
     def _build(self):
         g = StateGraph(ReportState)
