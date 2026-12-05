@@ -1,0 +1,35 @@
+# CI: every pull request and every push to main is linted and tested on a clean Linux machine.
+# Data and models are not in git (DVC), so tests that need them skip here; run them locally after `dvc repro`.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20 # stop a stuck run instead of using minutes for hours
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11 (same as the laptop)
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install exact package versions (CPU-only PyTorch)
+        run: |
+          pip install uv
+          uv pip install --system -r requirements.lock --torch-backend cpu
+
+      - name: Lint (ruff)
+        run: ruff check src tests
+
+      - name: Format check (ruff)
+        run: ruff format --check src tests
+
+      - name: Tests (pytest)
+        run: pytest -q -rs # -rs lists skipped tests and why

@@ -17,3 +17,4 @@ __pycache__/
 # MLflow local tracking (database + artifacts)
 mlflow.db
 mlruns/
+installed.txt   # temporary list used to regenerate requirements.lock
