@@ -1,0 +1,58 @@
+"""HTTP calls from the dashboard to the two services. The dashboard has no model of its own.
+
+The addresses come from environment variables, so a deployed dashboard can point at hosted services.
+"""
+
+import os
+
+import httpx
+
+RISK_API = os.getenv("RISK_API_URL", "http://127.0.0.1:8000")
+AGENT_API = os.getenv("AGENT_API_URL", "http://127.0.0.1:8001")
+
+
+class ServiceError(Exception):
+    """A service is down or refused the request; the message is safe to show to users."""
+
+
+def call(method: str, url: str, timeout: float, **kwargs) -> dict:
+    """One request; connection problems and 4xx/5xx answers become a readable ServiceError."""
+    try:
+        response = httpx.request(method, url, timeout=timeout, **kwargs)
+    except httpx.HTTPError as error:
+        raise ServiceError(f"can't reach {url.split('/')[2]}") from error
+    if response.status_code >= 400:
+        detail = response.json().get("detail", response.text)
+        if isinstance(detail, list):  # 422: one entry per invalid field
+            detail = "; ".join(
+                f"{'.'.join(map(str, d['loc'][1:]))}: {d['msg']}" for d in detail
+            )
+        raise ServiceError(f"{response.status_code}: {detail}")
+    return response.json()
+
+
+def health(base_url: str) -> dict | None:
+    """The service's /health answer, or None if it can't be reached."""
+    try:
+        return call("GET", f"{base_url}/health", timeout=3)
+    except ServiceError:
+        return None
+
+
+def options() -> dict:
+    """Allowed values for every dropdown, straight from the risk API."""
+    return call("GET", f"{RISK_API}/options", timeout=5)
+
+
+def assess(trial: dict) -> dict:
+    """Risk, duration and the top factors for one trial."""
+    predict = call("POST", f"{RISK_API}/predict", timeout=10, json=trial)
+    explain = call(
+        "POST", f"{RISK_API}/explain", timeout=10, json=trial, params={"top_k": 5}
+    )
+    return {"predict": predict, "explain": explain}
+
+
+def report(new_trial: dict) -> dict:
+    """A cited evidence report from the agent service (slow: it searches and calls an LLM)."""
+    return call("POST", f"{AGENT_API}/report", timeout=180, json=new_trial)

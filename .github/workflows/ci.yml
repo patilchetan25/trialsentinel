@@ -26,10 +26,10 @@ jobs:
           uv pip install --system -r requirements.lock --torch-backend cpu
 
       - name: Lint (ruff)
-        run: ruff check src tests
+        run: ruff check src tests app
 
       - name: Format check (ruff)
-        run: ruff format --check src tests
+        run: ruff format --check src tests app
 
       - name: Tests (pytest)
         run: pytest -q -rs # -rs lists skipped tests and why

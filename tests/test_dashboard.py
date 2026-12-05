@@ -1,0 +1,114 @@
+"""The dashboard, run by Streamlit's AppTest (no browser) against fake API answers (no services)."""
+
+import httpx
+import pytest
+from streamlit.testing.v1 import AppTest
+
+from app import api_client
+
+APP = "../app/streamlit_app.py"  # AppTest resolves paths from this test file
+OPTIONS = {
+    "phase": ["PHASE2", "PHASE3"],
+    "sponsor_class": ["INDUSTRY", "OTHER"],
+    "allocation": ["RANDOMIZED"],
+    "masking": ["NONE", "DOUBLE"],
+    "primary_purpose": ["TREATMENT"],
+    "sex": ["ALL"],
+    "intervention_types": ["DRUG", "DEVICE"],
+}
+ANSWERS = {
+    "/health": {"status": "ok", "mode": "workflow"},
+    "/options": OPTIONS,
+    "/predict": {
+        "risk_score": 0.2,
+        "predicted_months": 30,
+        "months_range": {"low": 20, "high": 40},
+    },
+    "/explain": {
+        "top_features": [{"feature": "phase", "value": "PHASE2", "shap": 0.1}]
+    },
+    "/report": {
+        "request_id": "abc-123",
+        "report": "## Summary\nRisk is 20.0% [MODEL].",
+        "citation_check": {"passed": True},
+        "faithfulness": {"score": 1.0, "error": None, "not_supported": []},
+        "attempts": 1,
+        "written_by": "fake-llm",
+        "sources": ["NCT00000001"],
+    },
+}
+
+
+class FakeResponse:
+    def __init__(self, status_code, body):
+        self.status_code, self.body, self.text = status_code, body, str(body)
+
+    def json(self):
+        return self.body
+
+
+def fake_services(monkeypatch, down=False):
+    """Replace every HTTP call with a canned answer by path (or a refused connection)."""
+    sent = []
+
+    def request(method, url, timeout, **kwargs):
+        if down:
+            raise httpx.ConnectError("refused")
+        path = "/" + url.split("/", 3)[3]
+        sent.append((method, path, kwargs.get("json")))
+        return FakeResponse(200, ANSWERS[path])
+
+    monkeypatch.setattr(httpx, "request", request)
+    return sent
+
+
+def test_a_down_api_shows_a_message_not_a_crash(monkeypatch):
+    fake_services(monkeypatch, down=True)
+    at = AppTest.from_file(APP).run()
+    assert not at.exception
+    assert "Risk API not reachable" in at.error[0].value
+    assert "🔴 Risk API" in [m.value for m in at.sidebar.markdown]
+
+
+def test_dropdowns_come_from_the_api(monkeypatch):
+    fake_services(monkeypatch)
+    at = AppTest.from_file(APP).run()
+    assert not at.exception
+    phase = next(s for s in at.selectbox if s.label == "Phase")
+    assert phase.options == OPTIONS["phase"]  # nothing typed into the UI code
+
+
+def test_assess_then_report_end_to_end(monkeypatch):
+    sent = fake_services(monkeypatch)
+    at = AppTest.from_file(APP).run()
+    at.button[0].click().run()  # "Assess risk"
+    assert at.metric[0].value == "20.0%"
+    predict_body = next(body for method, path, body in sent if path == "/predict")
+    assert (
+        predict_body["conditions"] == ["Type 2 Diabetes"]
+        and predict_body["max_age_years"] == 75
+    )
+    at.button[1].click().run()  # "Write evidence report"
+    assert not at.exception
+    report_body = next(body for method, path, body in sent if path == "/report")
+    assert report_body["trial"] == predict_body  # the report uses the assessed trial
+    assert any("Risk is 20.0% [MODEL]" in m.value for m in at.markdown)
+    assert any("clinicaltrials.gov/study/NCT00000001" in m.value for m in at.markdown)
+
+
+def test_validation_errors_become_readable_messages(monkeypatch):
+    detail = [
+        {
+            "loc": ["body", "description"],
+            "msg": "String should have at least 20 characters",
+        }
+    ]
+
+    def request(method, url, timeout, **kwargs):
+        return FakeResponse(422, {"detail": detail})
+
+    monkeypatch.setattr(httpx, "request", request)
+    with pytest.raises(
+        api_client.ServiceError, match="422: description: String should have"
+    ):
+        api_client.report({})
