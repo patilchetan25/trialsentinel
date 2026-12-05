@@ -138,6 +138,8 @@ llm:
   provider: "google_genai"
   model: "gemini-3.5-flash-lite"           # primary (cheapest stable Gemini)
   fallback_model: "gemini-3.1-flash-lite"  # backup: same key, separate free-tier limit
+  judge_model: "gemini-3.8-flash"          # grades faithfulness: different, stronger model than the writer
+  judge_fallback_model: "gemini-3.7-flash" # judge backup (the free tier is often busy); still stronger than the writer
   max_retries: 2                           # retry the primary before switching
   timeout_seconds: 60
 
@@ -145,3 +147,13 @@ agent:
   api_url: "http://127.0.0.1:8000"   # the risk API runs in its own process (no LightGBM in the agent)
   max_attempts: 2                    # first try + 1 retry if the citation check fails
   audit_path: "data/audit/agent_reports.jsonl"
+  min_faithfulness: 0.85               # quality gate for the evaluation harness
+
+eval:
+  golden_set_path: "eval/golden_set.json"      # small, fixed, committed to git
+  size: 20                                    # trials in the golden set
+  random_state: 42
+  progress_path: "data/eval/progress.jsonl"    # per-trial results (resume after a rate limit)
+  audit_path: "data/audit/eval_reports.jsonl"  # eval reports kept apart from real ones
+  results_path: "reports/agent_eval.json"      # summary metrics (dvc metrics)
+  pause_seconds: 5                             # be gentle with the free tier

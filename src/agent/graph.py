@@ -1,7 +1,7 @@
 """The report pipeline as a LangGraph graph.
 
 retrieve -> rerank -> model (risk API over HTTP) -> write (Gemini) -> check citations
--> (rewrite once if the check fails) -> log
+-> (rewrite once if the check fails) -> judge faithfulness -> log
 """
 
 import json
@@ -19,7 +19,13 @@ import yaml
 from langchain_core.messages import AIMessage, HumanMessage
 from langgraph.graph import END, START, StateGraph
 
-from src.agent.llm import build_llm
+from src.agent.faithfulness import (
+    build_judge,
+    extract_claims,
+    faithfulness_score,
+    judge_claims,
+)
+from src.agent.llm import build_llm, make_model
 from src.agent.prompts import REPORT_PROMPT, format_model_results, format_trial
 from src.agent.rerank import Reranker
 from src.agent.retrieval import HybridSearch
@@ -42,6 +48,7 @@ class ReportState(TypedDict, total=False):
     written_by: str
     check: dict
     attempts: int
+    faithfulness: dict
 
 
 def check_citations(report: str, allowed_ids: set, own_id: str | None) -> dict:
@@ -71,10 +78,11 @@ class ReportPipeline:
     """Holds the heavy resources (indexes, models) and builds the LangGraph graph."""
 
     def __init__(self, params: dict, docs: pd.DataFrame):
-        rcfg, self.cfg = params["retrieval"], params["agent"]
+        rcfg, self.cfg, lcfg = params["retrieval"], params["agent"], params["llm"]
         self.search = HybridSearch(docs, rcfg)
         self.reranker = Reranker(rcfg["reranker_model"])
-        self.llm = build_llm(params["llm"])
+        self.llm = build_llm(lcfg)
+        self.judge_llm = build_judge(make_model, lcfg)
         self.k, self.top_n = rcfg["candidates"], rcfg["top_n"]
         self.graph = self._build()
 
@@ -129,6 +137,32 @@ class ReportPipeline:
         allowed = set(state["trials"]["nct_id"])
         return {"check": check_citations(state["report"], allowed, state["nct_id"])}
 
+    def sources(self, state: ReportState) -> dict:
+        """Every source the report may cite, by ID: the trials plus the model's results."""
+        sources = {r.nct_id: format_trial(r) for r in state["trials"].itertuples()}
+        sources["MODEL"] = state["model_results"]
+        return sources
+
+    def judge(self, state: ReportState) -> dict:
+        """LLM-as-judge: is each cited claim supported by its sources? (never crashes the run)"""
+        sources = self.sources(state)
+        claims = extract_claims(state["report"])
+        try:
+            verdicts, judged_by = judge_claims(
+                self.judge_llm, claims, sources, new_trial=state["text"][:800]
+            )
+        # Deliberately broad: a judge failure (rate limit, network, bad output) must not
+        # lose the report; the error is recorded in the audit log instead.
+        except Exception as error:  # noqa: BLE001
+            return {"faithfulness": {"score": None, "error": str(error)[:300]}}
+        return {
+            "faithfulness": {
+                "score": faithfulness_score(verdicts),
+                "judged_by": judged_by,
+                "claims": [c | {"verdict": v} for c, v in zip(claims, verdicts)],
+            }
+        }
+
     def decide(self, state: ReportState) -> str:
         """After the check: rewrite once if it failed, otherwise go to the log."""
         if state["check"]["passed"] or state["attempts"] >= self.cfg["max_attempts"]:
@@ -148,6 +182,7 @@ class ReportPipeline:
             "written_by": state["written_by"],
             "attempts": state["attempts"],
             "check": state["check"],
+            "faithfulness": state.get("faithfulness"),
             "report": state["report"],
         }
         path = Path(self.cfg["audit_path"])
@@ -158,14 +193,17 @@ class ReportPipeline:
 
     def _build(self):
         g = StateGraph(ReportState)
-        for name in ["retrieve", "rerank", "model", "write", "check", "log"]:
+        for name in ["retrieve", "rerank", "model", "write", "check", "judge", "log"]:
             g.add_node(name, getattr(self, name))
         g.add_edge(START, "retrieve")
         g.add_edge("retrieve", "rerank")
         g.add_edge("rerank", "model")
         g.add_edge("model", "write")
         g.add_edge("write", "check")
-        g.add_conditional_edges("check", self.decide, {"retry": "write", "done": "log"})
+        g.add_conditional_edges(
+            "check", self.decide, {"retry": "write", "done": "judge"}
+        )
+        g.add_edge("judge", "log")
         g.add_edge("log", END)
         return g.compile()
 
@@ -212,6 +250,13 @@ def main(nct_id: str) -> None:
     print(result["report"])
     print(f"\n--- written by {result['written_by']} | attempts {result['attempts']}")
     print(f"--- citation check: {result['check']}")
+    faith = result["faithfulness"]
+    print(
+        f"--- faithfulness: {faith.get('score')} (judged by {faith.get('judged_by')})"
+    )
+    for c in faith.get("claims", []):
+        if c["verdict"] != "SUPPORTED":
+            print(f"    {c['verdict']}: {c['claim'][:90]}")
 
 
 if __name__ == "__main__":

@@ -1,3 +1,6 @@
+metrics:
+  - reports/agent_eval.json   # agent evaluation (written by src/agent/evaluate_agent.py)
+
 stages:
   ingest:
     cmd: python -m src.ingestion.fetch_trials
