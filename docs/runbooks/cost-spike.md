@@ -1,5 +1,8 @@
 # Runbook: Cost spike
 
+> **Applies after deployment (Block 7).** Today the project runs locally on Gemini's free tier and
+> creates no AWS resources; any AWS cost comes from resources created by hand outside the project.
+
 **When:** an AWS Budgets alarm email arrives.
 
 1. Open Cost Explorer → group by **Service** → last 7 days, daily.

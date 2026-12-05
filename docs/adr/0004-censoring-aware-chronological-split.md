@@ -1,5 +1,7 @@
 # ADR-0004: Censoring-aware chronological split
 
+**Status:** Accepted (built).
+
 **Context.** A random split leaks the future into training. But a split on the newest trials is
 also biased: recent trials with a final status are mostly fast failures; long successful trials are
 still running (censoring).

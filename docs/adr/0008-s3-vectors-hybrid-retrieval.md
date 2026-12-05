@@ -1,5 +1,7 @@
 # ADR-0008: S3 Vectors + our own BM25 for hybrid retrieval
 
+**Status:** Superseded by ADR-0017 (in-memory hybrid retrieval).
+
 **Context.** We need dense (meaning) + sparse (exact terms like drug names) retrieval.
 OpenSearch Serverless does both but has a high minimum monthly cost. S3 Vectors (GA Dec 2025) is
 pay-per-use but has no keyword search.

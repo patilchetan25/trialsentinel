@@ -1,5 +1,7 @@
 # ADR-0012: Drop location features from the models
 
+**Status:** Accepted (built).
+
 **Context.** `num_sites`, `n_countries` and `is_us` come from the trial's *current* location list.
 39% of WITHDRAWN trials have zero sites, versus 7% of COMPLETED ones: withdrawn trials never enrolled,
 so their site list was often never filled in or was removed after the start. That is post-start

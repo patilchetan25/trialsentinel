@@ -1,5 +1,7 @@
 # ADR-0010: AWS CDK in Python for infrastructure
 
+**Status:** Proposed, for deployment (Block 7).
+
 **Context.** Clicking in the console is not reproducible. Infrastructure must be versioned like code.
 
 **Decision.** Define all resources with AWS CDK (Python) in `infra/`. Deploy with `cdk deploy` from
