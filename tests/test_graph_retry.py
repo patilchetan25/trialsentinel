@@ -63,6 +63,9 @@ def make_pipeline(llm, audit_path):
     p.k, p.top_n = 50, 8
     p.search, p.reranker, p.llm = FakeSearch(), FakeReranker(), llm
     p.model = lambda state: {"model_results": "Failure risk: 16.0%"}  # no HTTP call
+    p.judge = lambda state: {
+        "faithfulness": {"score": 1.0, "claims": []}
+    }  # no judge call
     p.graph = p._build()
     return p
 
