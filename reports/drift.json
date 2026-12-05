@@ -1,0 +1,114 @@
+{
+  "n_reference": 45965,
+  "n_current": 16062,
+  "drifted_features": [
+    "masking",
+    "allocation"
+  ],
+  "drifted_share": 0.1,
+  "retrain_recommended": false,
+  "features": [
+    {
+      "feature": "masking",
+      "psi": 0.3126,
+      "level": "drift"
+    },
+    {
+      "feature": "allocation",
+      "psi": 0.2511,
+      "level": "drift"
+    },
+    {
+      "feature": "sponsor_class",
+      "psi": 0.1,
+      "level": "stable"
+    },
+    {
+      "feature": "primary_purpose",
+      "psi": 0.0826,
+      "level": "stable"
+    },
+    {
+      "feature": "min_age_years",
+      "psi": 0.0479,
+      "level": "stable"
+    },
+    {
+      "feature": "has_procedure",
+      "psi": 0.0379,
+      "level": "stable"
+    },
+    {
+      "feature": "n_intervention_types",
+      "psi": 0.0265,
+      "level": "stable"
+    },
+    {
+      "feature": "has_behavioral",
+      "psi": 0.022,
+      "level": "stable"
+    },
+    {
+      "feature": "max_age_years",
+      "psi": 0.0218,
+      "level": "stable"
+    },
+    {
+      "feature": "sex",
+      "psi": 0.0197,
+      "level": "stable"
+    },
+    {
+      "feature": "phase",
+      "psi": 0.018,
+      "level": "stable"
+    },
+    {
+      "feature": "has_drug",
+      "psi": 0.0144,
+      "level": "stable"
+    },
+    {
+      "feature": "n_conditions",
+      "psi": 0.0125,
+      "level": "stable"
+    },
+    {
+      "feature": "has_radiation",
+      "psi": 0.012,
+      "level": "stable"
+    },
+    {
+      "feature": "has_other",
+      "psi": 0.0102,
+      "level": "stable"
+    },
+    {
+      "feature": "healthy_volunteers",
+      "psi": 0.0082,
+      "level": "stable"
+    },
+    {
+      "feature": "has_max_age",
+      "psi": 0.0038,
+      "level": "stable"
+    },
+    {
+      "feature": "has_device",
+      "psi": 0.0037,
+      "level": "stable"
+    },
+    {
+      "feature": "has_biological",
+      "psi": 0.0032,
+      "level": "stable"
+    },
+    {
+      "feature": "has_dietary_supplement",
+      "psi": 0.0012,
+      "level": "stable"
+    }
+  ],
+  "reference": "train",
+  "current": "future"
+}

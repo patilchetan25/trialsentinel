@@ -182,3 +182,18 @@ stages:
       - embeddings
     outs:
       - data/documents/embeddings.npz
+
+  drift:
+    cmd: python -m src.monitoring.drift
+    deps:
+      - src/monitoring/drift.py
+      - data/features/features.parquet
+    params:
+      - drift
+      - training.drop_features
+    metrics:
+      - reports/drift.json:
+          cache: false
+    outs:
+      - reports/drift.html:
+          cache: false
