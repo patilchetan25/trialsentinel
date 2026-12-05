@@ -159,3 +159,14 @@ eval:
   audit_path: "data/audit/eval_reports.jsonl"  # eval reports kept apart from real ones
   results_path: "reports/agent_eval.json"      # summary metrics (dvc metrics)
   pause_seconds: 5                             # be gentle with the free tier
+
+drift:
+  features_path: "data/features/features.parquet"
+  reference_split: "train"            # what the model learned from (start <= 2013)
+  current_split: "future"             # the newest trials (start >= 2019)
+  bins: 10                            # numbers: 10 buckets from the training deciles
+  psi_warn: 0.1                       # PSI 0.1-0.25: moderate shift
+  psi_drift: 0.25                     # PSI >= 0.25: significant drift
+  max_drifted_share: 0.3              # recommend retraining if >= 30% of features drift
+  report_path: "reports/drift.json"
+  html_path: "reports/drift.html"

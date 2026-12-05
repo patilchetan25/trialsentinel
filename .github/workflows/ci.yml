@@ -13,10 +13,10 @@ jobs:
     timeout-minutes: 20 # stop a stuck run instead of using minutes for hours
     steps:
       - name: Get the code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up Python 3.11 (same as the laptop)
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.11"
 

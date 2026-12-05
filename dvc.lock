@@ -501,3 +501,39 @@ stages:
       hash: md5
       md5: 3f6ac961e96891bb27d84181a042ea03
       size: 125147566
+  drift:
+    cmd: python -m src.monitoring.drift
+    deps:
+    - path: data/features/features.parquet
+      hash: md5
+      md5: c976da89d553a99bd3ee677fd0e97f77
+      size: 1525743
+    - path: src/monitoring/drift.py
+      hash: md5
+      md5: c898d69f2e0bfb96a61a9cdbe3b57b30
+      size: 4935
+    params:
+      params.yaml:
+        drift:
+          features_path: data/features/features.parquet
+          reference_split: train
+          current_split: future
+          bins: 10
+          psi_warn: 0.1
+          psi_drift: 0.25
+          max_drifted_share: 0.3
+          report_path: reports/drift.json
+          html_path: reports/drift.html
+        training.drop_features:
+        - num_sites
+        - n_countries
+        - is_us
+    outs:
+    - path: reports/drift.html
+      hash: md5
+      md5: 67fd92d136e89aa5e9a86a3d07af37bc
+      size: 2271
+    - path: reports/drift.json
+      hash: md5
+      md5: f01c47b5cce612ae4c0d067f33dd5863
+      size: 2048
