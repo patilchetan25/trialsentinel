@@ -49,6 +49,7 @@ class ReportState(TypedDict, total=False):
     check: dict
     attempts: int
     faithfulness: dict
+    tool_calls: list  # agent mode only (declared here: LangGraph passes a node only its typed keys)
 
 
 def check_citations(report: str, allowed_ids: set, own_id: str | None) -> dict:
@@ -183,6 +184,7 @@ class ReportPipeline:
             "attempts": state["attempts"],
             "check": state["check"],
             "faithfulness": state.get("faithfulness"),
+            "tool_calls": state.get("tool_calls"),  # agent mode only: how it researched
             "report": state["report"],
         }
         path = Path(self.cfg["audit_path"])

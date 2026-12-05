@@ -43,6 +43,30 @@ HUMAN_PROMPT = """<new_trial>
 
 Write the risk report."""
 
+# The agent (Step 6) gets the same rules; its sources are what its tools returned
+AGENT_SYSTEM_PROMPT = (
+    SYSTEM_PROMPT.replace(
+        "inside <model_results> and <similar_trials>", "returned by your tools"
+    ).replace("that appear in <similar_trials>", "that your tools returned")
+    + """
+
+How to work:
+- Call risk_model once. [MODEL] means its numbers.
+- Call search_trials with 2-3 short, different queries (for example the drug, the disease, the design).
+- Use trial_details only when a trial's summary line is not enough.
+- Then write the report."""
+)
+
+AGENT_PROMPT = ChatPromptTemplate.from_messages(
+    [
+        ("system", AGENT_SYSTEM_PROMPT),
+        (
+            "human",
+            "<new_trial>\n{new_trial}\n</new_trial>\n\nResearch with your tools, then write the risk report.",
+        ),
+    ]
+)
+
 REPORT_PROMPT = ChatPromptTemplate.from_messages(
     [("system", SYSTEM_PROMPT), ("human", HUMAN_PROMPT)]
 )
