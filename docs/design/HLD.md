@@ -1,5 +1,9 @@
 # HLD: High-Level Design
 
+> **Status: planned design for deployment (Block 7), not built yet.** The system as it runs today is
+> described in [as-built.md](as-built.md). Several choices here changed during the build; each change is recorded in an ADR
+> (see the statuses in the [ADR index](../adr/README.md)).
+
 > HLD = the boxes and arrows: which components exist and how data moves between them.
 > The AWS service details are in [../aws-architecture.md](../aws-architecture.md).
 

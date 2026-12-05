@@ -1,5 +1,7 @@
 # ADR-0001: Python 3.11 via uv
 
+**Status:** Accepted (built).
+
 **Context.** Homebrew's Python 3.11 is broken on macOS 26: its `pyexpat` module links to an older
 system `libexpat` (`Symbol not found: _XML_SetAllocTrackerActivationThreshold`). This broke `venv`
 creation (pip bootstrap crashed on an empty macOS version string).

@@ -1,5 +1,7 @@
 # ADR-0011: SageMaker Pipelines + Model Registry for the gate
 
+**Status:** Superseded by ADR-0019 (DVC pipelines + MLflow registry gate).
+
 **Context.** Promotion must be automatic and only happen when a model beats the baseline and the
 current champion.
 

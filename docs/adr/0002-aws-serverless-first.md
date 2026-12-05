@@ -1,5 +1,7 @@
 # ADR-0002: AWS serverless first
 
+**Status:** Proposed, for deployment (Block 7). Development runs locally first: see ADR-0019.
+
 **Context.** The target role uses cloud MLOps. The project is solo, with a budget of ≤ $30/month.
 
 **Decision.** Use managed, pay-per-use AWS services (Lambda, Step Functions, S3, DynamoDB, SQS,

@@ -1,5 +1,7 @@
 # ADR-0006: Serve with Lambda, not a SageMaker endpoint
 
+**Status:** Proposed, for deployment (Block 7). Today the API runs locally as FastAPI (ADR-0016).
+
 **Context.** A real-time SageMaker endpoint runs 24/7 (~$80+/month for a small instance). Our
 LightGBM model is a few MB and traffic is ~1 req/s.
 

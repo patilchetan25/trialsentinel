@@ -1,5 +1,9 @@
 # AWS Architecture
 
+> **Status: planned design for deployment (Block 7), not built yet.** The system as it runs today is
+> described in [design/as-built.md](design/as-built.md). Several choices here changed during the build; each change is recorded in an ADR
+> (see the statuses in the [ADR index](adr/README.md)).
+
 ## Principles
 1. **Serverless first:** Lambda, Step Functions, DynamoDB, S3, SQS. Nothing runs (or costs) when idle.
 2. **No VPC unless needed:** Lambdas outside a VPC reach AWS services and public APIs directly.

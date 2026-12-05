@@ -1,5 +1,7 @@
 # ADR-0005: Accept and document residual leakage
 
+**Status:** Accepted (built).
+
 **Context.** Fields like sites and conditions can be edited after the start date. API v2 does not
 provide historical snapshots of a record.
 

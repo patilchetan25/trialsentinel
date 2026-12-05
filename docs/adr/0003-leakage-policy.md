@@ -1,5 +1,7 @@
 # ADR-0003: Leakage policy, start-time features only
 
+**Status:** Accepted (built).
+
 **Context.** The API returns each trial as it looks today. Many fields (actual enrollment,
 completion dates, results, `whyStopped`) are only known after the trial ends.
 

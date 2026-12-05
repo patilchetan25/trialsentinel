@@ -47,5 +47,5 @@ Patient-level data (no PHI), real-time trial monitoring, regulatory submissions,
 |---|---|
 | Data leakage makes the model look better than it is | Leakage policy + automated leakage test (see `data.md`) |
 | Test set biased toward fast failures (censoring) | Test only on trials that had time to finish (ADR-0004) |
-| LLM invents facts | Citation check + Bedrock Guardrails grounding check |
+| LLM invents facts | Rule-based citation check + an LLM judge that checks each claim against its cited sources (ADR-0015) |
 | AWS bill surprise | Budgets alarms, no always-on resources (ADR-0002) |
