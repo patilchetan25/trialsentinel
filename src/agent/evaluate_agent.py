@@ -74,6 +74,8 @@ def evaluate_trial(pipeline, state: dict, primary_model: str) -> dict:
         "false_claims_caught": sum(v != "SUPPORTED" for v in traps),
         "false_claims_total": len(traps),
         "seconds": round(seconds, 1),
+        "mode": "agent" if "tool_calls" in out else "workflow",
+        "tool_calls": len(out.get("tool_calls") or []),
     }
 
 
@@ -125,10 +127,9 @@ def main(command: str) -> None:
         print(f"Golden set: {len(ids)} trials -> {cfg['golden_set_path']}")
         return
 
-    from src.agent.graph import (
-        ReportPipeline,
-        state_for_trial,
-    )  # heavy imports only for "run"
+    # Heavy imports only for "run"
+    from src.agent.agent_graph import make_pipeline
+    from src.agent.graph import state_for_trial
 
     ids = json.loads(Path(cfg["golden_set_path"]).read_text())
     progress = Path(cfg["progress_path"])
@@ -142,7 +143,7 @@ def main(command: str) -> None:
         "audit_path"
     ]  # keep eval reports apart from real ones
     docs = pd.read_parquet(params["retrieval"]["documents_path"])
-    pipeline = ReportPipeline(params, docs)
+    pipeline = make_pipeline(params, docs)  # workflow or agent (agent.mode)
     for n, nct_id in enumerate(ids, 1):
         if nct_id in done:
             continue  # resume: already scored in an earlier run
