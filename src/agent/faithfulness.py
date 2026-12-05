@@ -27,6 +27,15 @@ class Verdicts(BaseModel):
     verdicts: list[Verdict]
 
 
+def build_judge(make_model, cfg: dict):
+    """The judge model with structured output, plus its own fallback model."""
+
+    def one(name):
+        return make_model(cfg, name).with_structured_output(Verdicts, include_raw=True)
+
+    return one(cfg["judge_model"]).with_fallbacks([one(cfg["judge_fallback_model"])])
+
+
 # A sentence ends right after a citation block: "... [NCT01234567]. Next sentence ..."
 SENTENCE_END = re.compile(r"(?<=\])\.?\s+")
 
@@ -47,8 +56,10 @@ def extract_claims(report: str) -> list[dict]:
     return claims
 
 
-def judge_claims(judge, claims: list[dict], sources: dict, new_trial: str) -> list[str]:
-    """One judge call: a verdict per claim. A missing verdict counts as NOT_SUPPORTED."""
+def judge_claims(
+    judge, claims: list[dict], sources: dict, new_trial: str
+) -> tuple[list, str]:
+    """One judge call: a verdict per claim (missing = NOT_SUPPORTED), and which model judged."""
     blocks = [f"<new_trial>{new_trial}</new_trial>"]
     for n, c in enumerate(claims):
         cited = "\n".join(
@@ -56,8 +67,10 @@ def judge_claims(judge, claims: list[dict], sources: dict, new_trial: str) -> li
         )
         blocks.append(f"<claim index='{n}'>{c['claim']}</claim>\n{cited}")
     result = judge.invoke(JUDGE_INSTRUCTIONS + "\n\n" + "\n\n".join(blocks))
-    verdicts = {v.index: v.verdict for v in result.verdicts}
-    return [verdicts.get(n, "NOT_SUPPORTED") for n in range(len(claims))]
+    # The judge returns {"raw": message, "parsed": Verdicts} (structured output with include_raw)
+    verdicts = {v.index: v.verdict for v in result["parsed"].verdicts}
+    judged_by = result["raw"].response_metadata.get("model_name", "unknown")
+    return [verdicts.get(n, "NOT_SUPPORTED") for n in range(len(claims))], judged_by
 
 
 def faithfulness_score(verdicts: list[str]) -> float:

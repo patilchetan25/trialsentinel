@@ -20,7 +20,7 @@ from langchain_core.messages import AIMessage, HumanMessage
 from langgraph.graph import END, START, StateGraph
 
 from src.agent.faithfulness import (
-    Verdicts,
+    build_judge,
     extract_claims,
     faithfulness_score,
     judge_claims,
@@ -82,10 +82,7 @@ class ReportPipeline:
         self.search = HybridSearch(docs, rcfg)
         self.reranker = Reranker(rcfg["reranker_model"])
         self.llm = build_llm(lcfg)
-        self.judge_name = lcfg["judge_model"]
-        self.judge_llm = make_model(lcfg, self.judge_name).with_structured_output(
-            Verdicts
-        )
+        self.judge_llm = build_judge(make_model, lcfg)
         self.k, self.top_n = rcfg["candidates"], rcfg["top_n"]
         self.graph = self._build()
 
@@ -140,13 +137,18 @@ class ReportPipeline:
         allowed = set(state["trials"]["nct_id"])
         return {"check": check_citations(state["report"], allowed, state["nct_id"])}
 
-    def judge(self, state: ReportState) -> dict:
-        """LLM-as-judge: is each cited claim supported by its sources? (never crashes the run)"""
+    def sources(self, state: ReportState) -> dict:
+        """Every source the report may cite, by ID: the trials plus the model's results."""
         sources = {r.nct_id: format_trial(r) for r in state["trials"].itertuples()}
         sources["MODEL"] = state["model_results"]
+        return sources
+
+    def judge(self, state: ReportState) -> dict:
+        """LLM-as-judge: is each cited claim supported by its sources? (never crashes the run)"""
+        sources = self.sources(state)
         claims = extract_claims(state["report"])
         try:
-            verdicts = judge_claims(
+            verdicts, judged_by = judge_claims(
                 self.judge_llm, claims, sources, new_trial=state["text"][:800]
             )
         # Deliberately broad: a judge failure (rate limit, network, bad output) must not
@@ -156,7 +158,7 @@ class ReportPipeline:
         return {
             "faithfulness": {
                 "score": faithfulness_score(verdicts),
-                "judged_by": self.judge_name,
+                "judged_by": judged_by,
                 "claims": [c | {"verdict": v} for c, v in zip(claims, verdicts)],
             }
         }

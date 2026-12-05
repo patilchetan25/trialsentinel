@@ -26,20 +26,29 @@ def test_extract_claims_finds_every_cited_line_and_all_ids():
     assert "[" not in claims[1]["claim"]  # citations removed from the claim text
 
 
+class FakeRaw:
+    def __init__(self):
+        self.response_metadata = {"model_name": "fake-judge"}
+
+
 class FakeJudge:
     def invoke(self, prompt):
-        return Verdicts(
+        parsed = Verdicts(
             verdicts=[
                 Verdict(index=0, verdict="SUPPORTED"),
                 Verdict(index=1, verdict="CONTRADICTED"),
             ]
         )
+        return {"raw": FakeRaw(), "parsed": parsed}
 
 
 def test_missing_verdict_counts_as_not_supported():
     claims = extract_claims(REPORT)
-    verdicts = judge_claims(FakeJudge(), claims, sources={}, new_trial="A new trial")
+    verdicts, judged_by = judge_claims(
+        FakeJudge(), claims, sources={}, new_trial="A new trial"
+    )
     assert verdicts == ["SUPPORTED", "CONTRADICTED", "NOT_SUPPORTED"]
+    assert judged_by == "fake-judge"
 
 
 def test_faithfulness_score():
