@@ -1,0 +1,3 @@
+# Copy to terraform.tfvars (git ignores it) and fill in your own values.
+alert_email        = "you@example.com"
+monthly_budget_usd = 5

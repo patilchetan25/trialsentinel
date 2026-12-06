@@ -1,6 +1,6 @@
 # ADR-0009: Region us-east-1
 
-**Status:** Proposed, for deployment (Block 7).
+**Status:** Accepted (built: all AWS resources are in us-east-1).
 
 **Context.** Bedrock model availability and new services (S3 Vectors, serverless MLflow) differ by region.
 

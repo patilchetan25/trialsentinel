@@ -18,3 +18,10 @@ __pycache__/
 mlflow.db
 mlruns/
 installed.txt   # temporary list used to regenerate requirements.lock
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+*.tfvars

@@ -1,6 +1,6 @@
 # ADR-0002: AWS serverless first
 
-**Status:** Proposed, for deployment (Block 7). Development runs locally first: see ADR-0019.
+**Status:** Accepted; deployment in progress (ADR-0021). Development ran locally first (ADR-0019).
 
 **Context.** The target role uses cloud MLOps. The project is solo, with a budget of ≤ $30/month.
 

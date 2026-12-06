@@ -103,3 +103,13 @@ the start (funding, recruitment, results).
 - No DVC remote, so CI tests code but not data or models.
 - No snapshots of trial records at their start date (residual leakage, ADR-0005).
 - The agent evaluation has run on 3 trials, not the full golden set.
+
+## 8. Deployment (in progress)
+The cloud design is decided in [ADR-0021](../adr/0021-deployment-architecture.md) and built with Terraform
+([ADR-0020](../adr/0020-terraform-for-infrastructure.md)) in phases. Built so far (Phase 1):
+| Part | Where |
+|---|---|
+| Terraform state bucket (versioned, encrypted, private, locked) | `infra/bootstrap/` |
+| Alert topic (SNS, email) with a policy that only this account's Budgets may publish | `infra/live/alerts.tf` |
+| Monthly budget for resources tagged `project=trialsentinel`, alerts at 80% actual and 100% forecasted | `infra/live/budget.tf` |
+Next: the live demo (Phase 2), CI/CD with OIDC (3), scheduled training (4), observability (5).
