@@ -74,6 +74,38 @@ def test_a_down_api_shows_a_message_not_a_crash(monkeypatch):
     assert "🔴 Risk API" in [m.value for m in at.sidebar.markdown]
 
 
+def fill_report_form(at):
+    """The report fields start empty: the user describes the trial they assessed."""
+    next(t for t in at.text_input if t.label == "Title").set_value(
+        "Drug X in breast cancer"
+    )
+    next(t for t in at.text_area if t.label == "Description").set_value(
+        "A randomized phase 2 study of drug X in adults with breast cancer."
+    )
+
+
+def test_an_empty_description_is_caught_before_sending(monkeypatch):
+    sent = fake_services(monkeypatch)
+    at = AppTest.from_file(APP).run()
+    at.button[0].click().run()  # "Assess risk"
+    at.button[1].click().run()  # "Write evidence report" with the fields left empty
+    assert "Please describe the trial" in at.warning[0].value
+    assert not any(path in ("/report", "/reports") for _, path, _ in sent)
+
+
+def test_assessing_a_new_trial_drops_the_old_job_link(monkeypatch):
+    monkeypatch.setenv("REPORTS_ASYNC", "1")
+    fake_services(monkeypatch)
+    at = AppTest.from_file(APP).run()
+    at.button[0].click().run()  # first trial
+    fill_report_form(at)
+    at.button[1].click().run()  # its report: the job ID goes into the page link
+    assert at.query_params["job"] == "job-1"
+    at.button[0].click().run()  # the user assesses another trial
+    assert "job" not in at.query_params  # so the old report can't come back
+    assert not any("Risk is 20.0% [MODEL]" in m.value for m in at.markdown)
+
+
 def test_dropdowns_come_from_the_api(monkeypatch):
     fake_services(monkeypatch)
     at = AppTest.from_file(APP).run()
@@ -92,6 +124,7 @@ def test_assess_then_report_end_to_end(monkeypatch):
         predict_body["conditions"] == ["Type 2 Diabetes"]
         and predict_body["max_age_years"] == 75
     )
+    fill_report_form(at)
     at.button[1].click().run()  # "Write evidence report"
     assert not at.exception
     report_body = next(body for method, path, body in sent if path == "/report")
@@ -123,6 +156,7 @@ def test_deployed_dashboard_queues_the_report_and_polls(monkeypatch):
     sent = fake_services(monkeypatch)
     at = AppTest.from_file(APP).run()
     at.button[0].click().run()  # "Assess risk"
+    fill_report_form(at)
     at.button[1].click().run()  # "Write evidence report"
     assert not at.exception
     paths = [path for _, path, _ in sent]
