@@ -118,13 +118,22 @@ if report_clicked:
         "description": description,
         "start_date": start.isoformat(),
     }
+    progress = st.empty()
     with st.spinner(
-        "Searching earlier trials and writing a cited report (about 30 seconds)..."
+        "Searching earlier trials and writing a cited report (30-120 s)..."
     ):
         try:
-            st.session_state.evidence = api.report(
-                new_trial
-            )  # not "report": the form uses that key
+            if api.reports_are_async():  # deployed: a queued job, polled until done
+                result = api.report_async(
+                    new_trial,
+                    on_update=lambda status: progress.caption(
+                        f"Report status: {status}"
+                    ),
+                )
+            else:  # local: the agent service answers directly
+                result = api.report(new_trial)
+            # stored as "evidence", not "report": the report form already uses that key
+            st.session_state.evidence = result
         except api.ServiceError as error:
             st.error(f"Report failed: {error}")
 

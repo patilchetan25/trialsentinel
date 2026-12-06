@@ -188,11 +188,15 @@ class ReportPipeline:
             "tool_calls": state.get("tool_calls"),  # agent mode only: how it researched
             "report": state["report"],
         }
+        self.write_audit(record)
+        return {"request_id": record["request_id"]}
+
+    def write_audit(self, record: dict) -> None:
+        """Append one JSON line to the local audit file (the cloud worker writes to S3 instead)."""
         path = Path(self.cfg["audit_path"])
         path.parent.mkdir(parents=True, exist_ok=True)
         with path.open("a") as f:
             f.write(json.dumps(record, default=str) + "\n")
-        return {"request_id": record["request_id"]}
 
     def _build(self):
         g = StateGraph(ReportState)

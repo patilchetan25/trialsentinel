@@ -176,3 +176,8 @@ publish:
   bucket: "trialsentinel-artifacts-088303893170"      # created by infra/live/storage.tf
   prefix: "serving"                                   # s3://bucket/serving/<risk>-<duration>-<git sha>/
   data_artifact: "data/features/features.parquet"     # its DVC hash = the data version in the lineage
+  agent_prefix: "agent"                               # s3://bucket/agent/docs-<hash>/ (the worker's data)
+  agent_files:                                        # what the worker needs, downloaded at its cold start
+    - "data/documents/documents.parquet"
+    - "data/documents/embeddings.npz"
+    - "data/processed/trials_clean.parquet"

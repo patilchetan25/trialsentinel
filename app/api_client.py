@@ -4,6 +4,7 @@ The addresses come from environment variables, so a deployed dashboard can point
 """
 
 import os
+import time
 
 import httpx
 
@@ -56,3 +57,28 @@ def assess(trial: dict) -> dict:
 def report(new_trial: dict) -> dict:
     """A cited evidence report from the agent service (slow: it searches and calls an LLM)."""
     return call("POST", f"{AGENT_API}/report", timeout=180, json=new_trial)
+
+
+def reports_are_async() -> bool:
+    """On AWS (REPORTS_ASYNC=1) reports are queued jobs; locally the agent service answers directly."""
+    return os.getenv("REPORTS_ASYNC") == "1"
+
+
+def report_async(
+    new_trial: dict, on_update=None, poll_seconds: float = 3, timeout: float = 300
+) -> dict:
+    """Queue a report, then ask for its status every few seconds until it is done or failed."""
+    job = call("POST", f"{RISK_API}/reports", timeout=10, json=new_trial)
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        status = call("GET", f"{RISK_API}/reports/{job['job_id']}", timeout=10)
+        if on_update:
+            on_update(status["status"])
+        if status["status"] == "done":
+            return status["result"]
+        if status["status"] == "failed":
+            raise ServiceError(f"report failed: {status.get('error', 'unknown error')}")
+        time.sleep(poll_seconds)
+    raise ServiceError(
+        "the report is not ready after 5 minutes; please try again later"
+    )
