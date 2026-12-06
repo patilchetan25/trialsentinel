@@ -28,11 +28,72 @@ st.caption(
 
 with st.sidebar:
     st.header("Services")
-    for name, base in [("Risk API", api.RISK_API), ("Agent service", api.AGENT_API)]:
+    services = [("Risk API", api.RISK_API)]
+    if not api.reports_are_async():  # locally the agent service is a separate address
+        services.append(("Agent service", api.AGENT_API))
+    for name, base in services:
         status = api.health(base)
         st.write(f"{'🟢' if status else '🔴'} {name}")
         if status and "mode" in status:
             st.caption(f"report mode: {status['mode']}")
+    if api.reports_are_async():
+        st.caption(
+            "Reports are queued jobs: you can close the page and come back with its link."
+        )
+
+
+def render_report(report: dict) -> None:
+    """A finished report: checks, the text, unverified claims, sources and its request ID."""
+    faith = report["faithfulness"]
+    r1, r2, r3 = st.columns(3)
+    r1.metric(
+        "Citation check", "passed" if report["citation_check"]["passed"] else "failed"
+    )
+    r2.metric(
+        "Faithfulness",
+        "not checked" if faith["score"] is None else f"{faith['score']:.0%}",
+    )
+    r3.metric("Attempts", report["attempts"])
+    st.markdown(report["report"])
+    if faith["not_supported"]:
+        with st.expander(
+            f"{len(faith['not_supported'])} claim(s) the checker could not verify"
+        ):
+            for claim in faith["not_supported"]:
+                st.write(
+                    f"- {claim['verdict']}: {claim['claim']} (cited: {', '.join(claim['ids'])})"
+                )
+    if faith["error"]:
+        st.warning(f"Faithfulness check unavailable: {faith['error']}")
+    sources = ", ".join(
+        f"[{i}](https://clinicaltrials.gov/study/{i})" for i in report["sources"]
+    )
+    st.markdown(f"**Sources:** {sources}")
+    st.caption(f"Request {report['request_id']} | written by {report['written_by']}")
+
+
+def follow_job(job_id: str) -> None:
+    """Wait for a queued report, showing its status; the job ID stays in the page link."""
+    status_line = st.empty()
+    with st.spinner("Waiting for the report (usually 1-3 minutes)..."):
+        try:
+            st.session_state.evidence = api.wait_for_report(
+                job_id,
+                on_update=lambda s: status_line.caption(api.STATUS_TEXT.get(s, s)),
+            )
+        except api.ServiceError as error:
+            st.warning(
+                f"{error}. The job is saved: keep this page's link and open it again later."
+            )
+
+
+# Opened with a job link (?job=...): show that report, no form needed
+if "job" in st.query_params and "evidence" not in st.session_state:
+    st.header("Your report")
+    follow_job(st.query_params["job"])
+    if "evidence" in st.session_state:
+        render_report(st.session_state.evidence)
+    st.stop()
 
 try:
     opts = (
@@ -118,55 +179,31 @@ if report_clicked:
         "description": description,
         "start_date": start.isoformat(),
     }
-    progress = st.empty()
-    with st.spinner(
-        "Searching earlier trials and writing a cited report (30-120 s)..."
-    ):
+    if (
+        api.reports_are_async()
+    ):  # deployed: a queued job; its ID goes into the page link
         try:
-            if api.reports_are_async():  # deployed: a queued job, polled until done
-                result = api.report_async(
-                    new_trial,
-                    on_update=lambda status: progress.caption(
-                        f"Report status: {status}"
-                    ),
-                )
-            else:  # local: the agent service answers directly
-                result = api.report(new_trial)
-            # stored as "evidence", not "report": the report form already uses that key
-            st.session_state.evidence = result
+            job_id = api.submit_report(new_trial)
         except api.ServiceError as error:
             st.error(f"Report failed: {error}")
-
-report = st.session_state.get("evidence")
-if report:
-    faith = report["faithfulness"]
-    r1, r2, r3 = st.columns(3)
-    r1.metric(
-        "Citation check", "passed" if report["citation_check"]["passed"] else "failed"
-    )
-    r2.metric(
-        "Faithfulness",
-        "not checked" if faith["score"] is None else f"{faith['score']:.0%}",
-    )
-    r3.metric("Attempts", report["attempts"])
-    st.markdown(report["report"])
-    if faith["not_supported"]:
-        with st.expander(
-            f"{len(faith['not_supported'])} claim(s) the checker could not verify"
+        else:
+            st.query_params["job"] = job_id
+            st.caption(
+                f"Report job {job_id}: you can bookmark this page and come back later."
+            )
+            follow_job(job_id)
+    else:  # local: the agent service answers directly
+        with st.spinner(
+            "Searching earlier trials and writing a cited report (30-120 s)..."
         ):
-            for claim in faith["not_supported"]:
-                st.write(
-                    f"- {claim['verdict']}: {claim['claim']} (cited: {', '.join(claim['ids'])})"
-                )
-    if faith["error"]:
-        st.warning(f"Faithfulness check unavailable: {faith['error']}")
-    st.markdown(
-        "**Sources:** "
-        + ", ".join(
-            f"[{i}](https://clinicaltrials.gov/study/{i})" for i in report["sources"]
-        )
-    )
-    st.caption(f"Request {report['request_id']} | written by {report['written_by']}")
+            try:
+                # stored as "evidence", not "report": the report form already uses that key
+                st.session_state.evidence = api.report(new_trial)
+            except api.ServiceError as error:
+                st.error(f"Report failed: {error}")
+
+if st.session_state.get("evidence"):
+    render_report(st.session_state.evidence)
 
 st.divider()
 st.caption("Decision support only: a human reviews every decision.")

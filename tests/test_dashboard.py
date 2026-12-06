@@ -128,3 +128,26 @@ def test_deployed_dashboard_queues_the_report_and_polls(monkeypatch):
     paths = [path for _, path, _ in sent]
     assert "/reports" in paths and "/reports/job-1" in paths and "/report" not in paths
     assert any("Risk is 20.0% [MODEL]" in m.value for m in at.markdown)
+
+
+def test_a_job_link_reopens_the_report_without_the_form(monkeypatch):
+    monkeypatch.setenv("REPORTS_ASYNC", "1")
+    sent = fake_services(monkeypatch)
+    at = AppTest.from_file(APP)
+    at.query_params["job"] = "job-1"  # the user opens a bookmarked link
+    at.run()
+    assert not at.exception
+    assert ("GET", "/reports/job-1", None) in sent and not any(
+        p == "/predict" for _, p, _ in sent
+    )
+    assert any("Risk is 20.0% [MODEL]" in m.value for m in at.markdown)
+    assert not at.button  # no form: just the report
+
+
+def test_waiting_too_long_keeps_the_job_instead_of_failing(monkeypatch):
+    def request(method, url, timeout, **kwargs):
+        return FakeResponse(200, {"status": "queued"})
+
+    monkeypatch.setattr(httpx, "request", request)
+    with pytest.raises(api_client.ServiceError, match="still queued after 10 minutes"):
+        api_client.wait_for_report("job-1", poll_seconds=0, timeout=0)

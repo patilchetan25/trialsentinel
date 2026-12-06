@@ -1,0 +1,5 @@
+# Streamlit Community Cloud installs this file (it is next to the app), not the project's full list:
+# the dashboard is only a client of the APIs, so it needs no models, PyTorch or LightGBM.
+streamlit==1.68.0
+httpx==0.29.0
+pandas==3.1.1

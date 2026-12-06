@@ -1,5 +1,6 @@
 # Both images, run locally the way they will run on AWS (talking over the Docker network).
-#   MODEL_S3_URI=s3://.../serving/<folder>/ docker compose up --build
+#   docker compose up --build                                    # model from ./models/serving
+#   MODEL_S3_URI=s3://.../serving/<folder>/ docker compose up --build   # model from S3
 # Secrets are passed in at run time (.env, ~/.aws), never copied into an image.
 
 services:
@@ -11,6 +12,7 @@ services:
       AWS_CONFIG_FILE: /aws/config
       AWS_SHARED_CREDENTIALS_FILE: /aws/credentials
     volumes:
+      - ./models/serving:/app/models/serving:ro   # the local model (used when MODEL_S3_URI is empty)
       - ~/.aws:/aws:ro            # read-only: the container can use the profile, not change it
     ports:
       - "8000:8080"

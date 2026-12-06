@@ -24,6 +24,13 @@ class FakeStore:
     def update(self, job_id, **fields):
         self.items[job_id].update(fields)
 
+    def count_today(self, day, cap, expires_at):
+        counter = self.items.setdefault(f"counter#{day}", {"count": 0})
+        if counter["count"] >= cap:
+            return False
+        counter["count"] += 1
+        return True
+
 
 class FakeQueue:
     def __init__(self, fail=False):
@@ -100,3 +107,19 @@ def test_audit_records_go_to_dated_s3_keys():
         {"request_id": "abc", "timestamp": "2026-12-06T10:00:00+00:00", "report": "r"}
     )
     assert list(s3.objects) == [("bkt", "audit/reports/2026/12/06/abc.json")]
+
+
+def test_daily_cap_returns_429_and_queues_nothing_more(client, monkeypatch):
+    monkeypatch.setenv("DAILY_REPORT_CAP", "2")
+    assert [client.post("/reports", json=NEW).status_code for _ in range(3)] == [
+        202,
+        202,
+        429,
+    ]
+    assert len(app.state.queue.sent) == 2  # the third request never reached the queue
+    assert "daily demo limit" in client.post("/reports", json=NEW).json()["detail"]
+
+
+def test_counter_rows_are_not_readable_as_jobs(client):
+    # counters share the table, but their keys ("counter#...") can never pass the job ID check
+    assert client.get("/reports/counter%232026-12-06").status_code == 422

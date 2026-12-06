@@ -150,7 +150,14 @@ def submit_report(new: NewTrial, request: Request) -> dict:
             503,
             "async reports are not configured here; use the agent service's /report",
         )
+    cap = int(
+        os.getenv("DAILY_REPORT_CAP", "0")
+    )  # public demo: protects the LLM quota (0 = no cap)
     job = jobs.new_job(new.model_dump(mode="json"))
+    if cap and not store.count_today(job["created_at"][:10], cap, job["expires_at"]):
+        raise HTTPException(
+            429, f"daily demo limit of {cap} reports reached; please try again tomorrow"
+        )
     store.put(job)  # saved BEFORE the message is sent, so the worker always finds it
     try:
         queue.send(job["job_id"])

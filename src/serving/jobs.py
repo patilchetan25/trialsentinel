@@ -62,6 +62,22 @@ class DynamoJobStore:
             ExpressionAttributeValues={f":{k}": v for k, v in fields.items()},
         )
 
+    def count_today(self, day: str, cap: int, expires_at: int) -> bool:
+        """Add one to today's report counter, atomically; False (and no change) if the cap is reached."""
+        try:
+            self.table.update_item(
+                Key={
+                    "job_id": f"counter#{day}"
+                },  # same table, a key no job ID can have
+                UpdateExpression="ADD #n :one SET expires_at = :exp",
+                ConditionExpression="attribute_not_exists(#n) OR #n < :cap",
+                ExpressionAttributeNames={"#n": "count"},
+                ExpressionAttributeValues={":one": 1, ":cap": cap, ":exp": expires_at},
+            )
+        except self.table.meta.client.exceptions.ConditionalCheckFailedException:
+            return False
+        return True
+
 
 class SqsQueue:
     def __init__(self, client, url: str):

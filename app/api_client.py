@@ -70,21 +70,33 @@ def reports_are_async() -> bool:
     return os.getenv("REPORTS_ASYNC") == "1"
 
 
-def report_async(
-    new_trial: dict, on_update=None, poll_seconds: float = 3, timeout: float = 300
+STATUS_TEXT = {  # what each job status means, in words for the user
+    "queued": "In line: waiting for a free report worker",
+    "running": "Writing the report: searching earlier trials, then the AI writes and checks it",
+    "retrying": "A step failed; trying again automatically",
+}
+
+
+def submit_report(new_trial: dict) -> str:
+    """Queue a report job on the API; returns its job ID at once."""
+    return call("POST", f"{RISK_API}/reports", timeout=10, json=new_trial)["job_id"]
+
+
+def wait_for_report(
+    job_id: str, on_update=None, poll_seconds: float = 3, timeout: float = 600
 ) -> dict:
-    """Queue a report, then ask for its status every few seconds until it is done or failed."""
-    job = call("POST", f"{RISK_API}/reports", timeout=10, json=new_trial)
+    """Ask for the job's status every few seconds until it is done or failed (or the time is up)."""
     deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
-        status = call("GET", f"{RISK_API}/reports/{job['job_id']}", timeout=10)
+    while True:
+        status = call("GET", f"{RISK_API}/reports/{job_id}", timeout=10)
         if on_update:
             on_update(status["status"])
         if status["status"] == "done":
             return status["result"]
         if status["status"] == "failed":
             raise ServiceError(f"report failed: {status.get('error', 'unknown error')}")
+        if time.monotonic() >= deadline:  # not an error: the job keeps running
+            raise ServiceError(
+                f"the report is still {status['status']} after 10 minutes"
+            )
         time.sleep(poll_seconds)
-    raise ServiceError(
-        "the report is not ready after 5 minutes; please try again later"
-    )
