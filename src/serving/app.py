@@ -1,11 +1,11 @@
 """TrialSentinel API: failure-risk prediction and explanation for one trial."""
 
-import os
 import uuid
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Query, Request
 
+from src.serving.artifacts import load_lineage, resolve_model_dir
 from src.serving.predictor import DurationPredictor, RiskPredictor
 from src.serving.schemas import ALLOWED_VALUES, CATEGORICAL, TrialInput
 
@@ -44,14 +44,21 @@ def trial_to_features(trial: TrialInput, feature_names: list[str]) -> dict:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Load the model once at startup, not on every request."""
-    model_dir = os.getenv("MODEL_DIR", "models/serving")
+    """Load the model once at startup, not on every request (from S3 on AWS, from disk locally)."""
+    model_dir = resolve_model_dir()
     app.state.predictor = RiskPredictor(model_dir)
     app.state.duration = DurationPredictor(model_dir)
+    app.state.lineage = load_lineage(model_dir)
     yield
 
 
-app = FastAPI(title="TrialSentinel API", version="0.3.0", lifespan=lifespan)
+app = FastAPI(title="TrialSentinel API", version="0.4.0", lifespan=lifespan)
+
+
+def short_lineage(request: Request) -> dict:
+    """Code and data version for every answer (the model version is a field of its own)."""
+    lineage = request.app.state.lineage
+    return {"git_sha": lineage["git_sha"], "data_version": lineage["data_version"]}
 
 
 @app.get("/health")
@@ -61,6 +68,7 @@ def health(request: Request) -> dict:
         "status": "ok",
         "model_version": request.app.state.predictor.version,
         "duration_model_version": request.app.state.duration.version,
+        "lineage": request.app.state.lineage,
     }
 
 
@@ -80,6 +88,7 @@ def predict(trial: TrialInput, request: Request) -> dict:
         "risk_score": round(float(predictor.predict([features])[0]), 4),
         "model_version": predictor.version,
         **duration_estimate(request.app.state.duration, features),
+        "lineage": short_lineage(request),
     }
 
 
@@ -95,4 +104,5 @@ def explain(
         "risk_score": round(float(predictor.predict([features])[0]), 4),
         "model_version": predictor.version,
         "top_features": predictor.explain(features, top_k=top_k),
+        "lineage": short_lineage(request),
     }

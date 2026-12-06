@@ -40,6 +40,13 @@ def test_health(client):
     body = client.get("/health").json()
     assert body["status"] == "ok"
     assert body["model_version"]
+    assert body["lineage"]["risk_model"]["version"] == body["model_version"]
+
+
+def test_every_prediction_carries_its_lineage(client):
+    lineage = client.post("/predict", json=TRIAL).json()["lineage"]
+    assert set(lineage) == {"git_sha", "data_version"}
+    assert len(lineage["data_version"]) == 32  # the DVC md5 of the training features
 
 
 def test_options_lists_allowed_values(client):

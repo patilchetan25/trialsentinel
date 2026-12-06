@@ -22,3 +22,4 @@ langchain-google-genai==4.5.3  # LangChain connector for Gemini
 langgraph==1.2.24       # the pipeline graph (Step 4c)
 streamlit==1.68.0       # dashboard (Block 5)
 dvc-s3==3.3.0           # DVC remote on S3 (Phase 2)
+boto3==1.43.117         # S3 access for serving (pinned: aiobotocore needs botocore <1.43.118)
