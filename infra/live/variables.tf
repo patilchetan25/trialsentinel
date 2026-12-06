@@ -18,3 +18,33 @@ variable "monthly_budget_usd" {
   type        = number
   default     = 5
 }
+
+variable "image_tag" {
+  description = "Image tag (= git commit) to deploy; empty until images are pushed, so no Lambda is created yet"
+  type        = string
+  default     = ""
+}
+
+variable "model_s3_uri" {
+  description = "Published serving folder (python -m src.serving.publish)"
+  type        = string
+  default     = ""
+}
+
+variable "agent_data_s3_uri" {
+  description = "Published worker data folder (python -m src.serving.publish)"
+  type        = string
+  default     = ""
+}
+
+variable "google_api_key_parameter" {
+  description = "SSM SecureString with the Gemini key (created by hand, never by Terraform)"
+  type        = string
+  default     = "/trialsentinel/google_api_key"
+}
+
+variable "api_token_parameter" {
+  description = "SSM SecureString with the API token (created by hand, never by Terraform)"
+  type        = string
+  default     = "/trialsentinel/api_token"
+}

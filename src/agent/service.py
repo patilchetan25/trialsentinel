@@ -25,6 +25,7 @@ from src.agent.graph import state_for_trial
 from src.serving import jobs
 from src.serving.artifacts import download_prefix
 from src.serving.schemas import NewTrial
+from src.serving.secrets import auth_headers, load_ssm_secrets
 
 
 def use_cloud_data(params: dict) -> None:
@@ -45,6 +46,7 @@ def use_cloud_data(params: dict) -> None:
 
 def load_resources(app: FastAPI) -> None:
     """Documents, search indexes and models: loaded once, kept in app.state."""
+    load_ssm_secrets()  # on AWS: GOOGLE_API_KEY and API_TOKEN from SSM
     with open("params.yaml") as f:
         params = yaml.safe_load(f)
     # In a container or on AWS, the risk API and a writable audit path differ from the laptop
@@ -161,7 +163,10 @@ def health(request: Request) -> dict:
     agent_cfg = request.app.state.params["agent"]
     try:
         reachable = (
-            httpx.get(f"{agent_cfg['api_url']}/health", timeout=3).status_code == 200
+            httpx.get(
+                f"{agent_cfg['api_url']}/health", timeout=3, headers=auth_headers()
+            ).status_code
+            == 200
         )
     except httpx.HTTPError:
         reachable = False

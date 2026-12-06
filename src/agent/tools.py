@@ -5,6 +5,7 @@ import pandas as pd
 from langchain_core.tools import tool
 
 from src.agent.prompts import format_model_results, format_trial
+from src.serving.secrets import auth_headers
 
 
 def summary_line(row) -> str:
@@ -53,15 +54,18 @@ class TrialTools:
     def _ask_api(self) -> str:
         """The risk API's prediction and explanation for this trial's own inputs."""
         api, trial = self.api_url, self.state["trial"]
-        predict = httpx.post(f"{api}/predict", json=trial, timeout=30).json()
-        explain = httpx.post(f"{api}/explain?top_k=3", json=trial, timeout=30).json()
+        predict = httpx.post(
+            f"{api}/predict", json=trial, timeout=30, headers=auth_headers()
+        ).json()
+        explain = httpx.post(
+            f"{api}/explain?top_k=3", json=trial, timeout=30, headers=auth_headers()
+        ).json()
         return format_model_results(predict, explain)
 
     def trials(self) -> pd.DataFrame:
         """Every trial found so far, as one table (for the citation check, judge and log)."""
-        if (
-            not self.found
-        ):  # the agent searched nothing: an empty table with the needed columns
+        # The agent searched nothing: an empty table with the needed columns
+        if not self.found:
             return pd.DataFrame(columns=["nct_id", "hybrid_rank", "rerank_score"])
         return pd.DataFrame(list(self.found.values()))
 

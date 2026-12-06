@@ -1,14 +1,18 @@
 """TrialSentinel API: failure-risk prediction and explanation for one trial."""
 
+import hmac
+import os
 import uuid
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Path, Query, Request
+from fastapi.responses import JSONResponse
 
 from src.serving import jobs
 from src.serving.artifacts import load_lineage, resolve_model_dir
 from src.serving.predictor import DurationPredictor, RiskPredictor
 from src.serving.schemas import ALLOWED_VALUES, CATEGORICAL, NewTrial, TrialInput
+from src.serving.secrets import load_ssm_secrets
 
 JOB_ID = r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"  # a UUID
 
@@ -48,6 +52,7 @@ def trial_to_features(trial: TrialInput, feature_names: list[str]) -> dict:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Load the model once at startup, not on every request (from S3 on AWS, from disk locally)."""
+    load_ssm_secrets()  # on AWS: API_TOKEN from SSM; locally nothing to load
     model_dir = resolve_model_dir()
     app.state.predictor = RiskPredictor(model_dir)
     app.state.duration = DurationPredictor(model_dir)
@@ -59,6 +64,27 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="TrialSentinel API", version="0.4.0", lifespan=lifespan)
+
+OPEN_PATHS = {
+    "/health",
+    "/docs",
+    "/openapi.json",
+}  # everything else needs the token when one is set
+
+
+@app.middleware("http")
+async def require_token(request: Request, call_next):
+    """With API_TOKEN set (AWS), every call except /health must send it as the x-api-token header."""
+    token = os.getenv("API_TOKEN")
+    if token and request.url.path not in OPEN_PATHS:
+        sent = request.headers.get("x-api-token", "")
+        if not hmac.compare_digest(
+            sent, token
+        ):  # constant time: no guessing by response time
+            return JSONResponse(
+                {"detail": "missing or wrong x-api-token"}, status_code=401
+            )
+    return await call_next(request)
 
 
 def short_lineage(request: Request) -> dict:

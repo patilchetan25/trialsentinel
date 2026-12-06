@@ -1,3 +1,7 @@
 # Copy to terraform.tfvars (git ignores it) and fill in your own values.
 alert_email        = "you@example.com"
 monthly_budget_usd = 5
+# After `python -m src.serving.publish` and `infra/push_images.sh` (see docs/runbooks/deploy.md):
+# image_tag         = "<git commit printed by push_images.sh>"
+# model_s3_uri      = "s3://<artifacts bucket>/serving/<folder>/"
+# agent_data_s3_uri = "s3://<artifacts bucket>/agent/docs-<hash>/"

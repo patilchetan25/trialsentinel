@@ -90,16 +90,20 @@ def test_risk_model_sends_the_trials_own_inputs_once(monkeypatch):
                 "top_features": [{"feature": "phase", "value": "PHASE2", "shap": 0.1}]
             }
 
-    def fake_post(url, json, timeout):
-        sent.append((url, json))
+    def fake_post(url, json, timeout, headers):
+        sent.append((url, json, headers))
         return FakeHTTP(url)
 
     monkeypatch.setattr(tools_module.httpx, "post", fake_post)
+    monkeypatch.setenv(
+        "API_TOKEN", "secret"
+    )  # deployed: every call to the risk API carries the token
     t = make_tools()
     first, second = t.risk_model(), t.risk_model()
     assert first == second and "Failure risk: 20.0%" in first
     # Two HTTP calls in total (predict + explain), both with the trial's own inputs
-    assert len(sent) == 2 and all(body == STATE["trial"] for _, body in sent)
+    assert len(sent) == 2 and all(body == STATE["trial"] for _, body, _ in sent)
+    assert all(headers == {"x-api-token": "secret"} for _, _, headers in sent)
 
 
 def test_langchain_tools_and_risk_model_takes_no_arguments():
