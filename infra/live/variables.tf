@@ -52,7 +52,7 @@ variable "api_token_parameter" {
 variable "worker_memory_mb" {
   description = "Worker Lambda memory; Lambda gives CPU in proportion to memory (about 1 vCPU per 1.8 GB)"
   type        = number
-  default     = 6144 # was 3008: rerank is CPU-bound, and 2,800 MB were in use
+  default     = 3008 # lowest cost; raise it (e.g. 6144) for ~2x CPU if reports must be faster
 }
 
 variable "daily_report_cap" {
