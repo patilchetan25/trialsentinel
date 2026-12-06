@@ -8,25 +8,27 @@
 - **Level 1:** notebooks and manual steps.
 - **Level 2 (reached locally):** an automated pipeline with data validation, model validation, a registry gate,
   and a drift-based retrain trigger. Scheduling the trigger comes with deployment.
-- **Level 3 (partial):** CI tests every change automatically; automatic deployment is planned.
+- **Level 3 (partial):** CI tests every change automatically; deployment is scripted (Terraform + a push script)
+  but started by hand; automatic deployment with OIDC is planned.
 
 ## Tool map
 | Lifecycle step | Built now | Planned for deployment |
 |---|---|---|
 | Code versioning | Git + GitHub, one branch and pull request per step; `main` protected | — |
-| Data versioning | DVC (`dvc.lock` hashes every data file and model) | DVC remote on S3, so CI can pull artifacts |
-| Environment | uv; `requirements.lock` pins all packages (CPU-only PyTorch in CI) | Docker images |
+| Data versioning | DVC (`dvc.lock` hashes every file) with an S3 remote (`dvc push` / `dvc pull`) | CI pulls artifacts through OIDC |
+| Environment | uv; `requirements.lock` pins all packages; two Docker images (api, worker) from the same lock | — |
 | Config | `params.yaml`: dates, thresholds, hyperparameters, model names | — |
+| Infrastructure | Terraform (`infra/`): remote state, least-privilege IAM, secrets in SSM | plans on pull requests |
 | Data validation | pandera; bad rows → quarantine | — |
 | Orchestration | DVC pipeline (`dvc repro` reruns only changed stages) | scheduled runs |
 | Experiment tracking | MLflow (local SQLite): params, metrics, artifacts per run | hosted MLflow |
 | Model registry | MLflow registry with a `@champion` alias | — |
 | Explainability | SHAP (global + per prediction), calibration | — |
-| Serving | FastAPI risk API + agent service | containers in the cloud |
+| Serving | Lambda behind API Gateway (risk API) + an SQS-fed worker for reports; same images locally | — |
 | Drift | own PSI per feature (DVC stage, JSON metric + HTML) | scheduled check + alert |
 | Agent evaluation | golden set of 20 trials, citation check, LLM judge, planted false claims, quality gate | run in CI on agent changes |
 | CI | GitHub Actions: ruff lint + format check + pytest | build images + deploy |
-| Monitoring | audit log (JSONL) per report | latency/error metrics and alarms |
+| Monitoring | audit record per report in S3, seconds per step and per startup part, budget alarm by email | latency/error metrics and alarms |
 
 ## What every training run logs
 Parameters, the dropped features, metrics on train/val/test (ROC-AUC, PR-AUC, Brier for risk; MAE and range

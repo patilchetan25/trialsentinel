@@ -1,6 +1,6 @@
 # ADR-0017: In-memory hybrid retrieval (BM25 + embeddings + RRF + local cross-encoder)
 
-**Status:** Accepted (built). Supersedes ADR-0008.
+**Status:** Accepted (built). Supersedes ADR-0008. The two models now run on ONNX Runtime (ADR-0022).
 
 **Context.** The corpus is one short document per earlier trial: 79,207 documents. Retrieval must combine exact
 terms (drug names) with meaning, and it must apply the leakage filter (only trials that started before the new

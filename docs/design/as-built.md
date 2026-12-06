@@ -1,8 +1,8 @@
 # As built: the system today
 
-> **Status:** describes the code on `main` as of December 2026. Everything here runs and was verified
-> locally. The AWS deployment design is in [HLD.md](HLD.md) (planned, Block 7). Where the build changed the
-> original plan, the reason is recorded in an ADR ([index](../adr/README.md)).
+> **Status:** describes the code on `main` as of December 2026. Sections 1-7 describe the system and its local
+> verification; section 8 describes the live AWS deployment (public demo: see the [README](../../README.md)). Where
+> the build changed the original plan ([HLD.md](HLD.md)), the reason is recorded in an ADR ([index](../adr/README.md)).
 
 ## 1. Components
 ```mermaid
@@ -99,17 +99,29 @@ the start (funding, recruitment, results).
 | Worse new model | the gate keeps the old champion |
 
 ## 7. Known limits
-- Reports are synchronous and slow on the free tier; no authentication; everything runs on one machine.
-- No DVC remote, so CI tests code but not data or models.
+- Reports take 1-3 minutes on the free LLM tier; the first after a quiet period pays a cold start.
+- CI tests code; the artifact tests run locally (the DVC remote exists, but CI has no AWS access until OIDC).
+- One environment; the public dashboard has no user accounts, only an API token, rate limits and a daily cap.
 - No snapshots of trial records at their start date (residual leakage, ADR-0005).
 - The agent evaluation has run on 3 trials, not the full golden set.
 
-## 8. Deployment (in progress)
-The cloud design is decided in [ADR-0021](../adr/0021-deployment-architecture.md) and built with Terraform
-([ADR-0020](../adr/0020-terraform-for-infrastructure.md)) in phases. Built so far (Phase 1):
-| Part | Where |
-|---|---|
-| Terraform state bucket (versioned, encrypted, private, locked) | `infra/bootstrap/` |
-| Alert topic (SNS, email) with a policy that only this account's Budgets may publish | `infra/live/alerts.tf` |
-| Monthly budget for resources tagged `project=trialsentinel`, alerts at 80% actual and 100% forecasted | `infra/live/budget.tf` |
-Next: the live demo (Phase 2), CI/CD with OIDC (3), scheduled training (4), observability (5).
+## 8. Deployment (live)
+Decided in [ADR-0021](../adr/0021-deployment-architecture.md), built with Terraform
+([ADR-0020](../adr/0020-terraform-for-infrastructure.md)); steps in [the deploy runbook](../runbooks/deploy.md).
+
+| Part | What | Where |
+|---|---|---|
+| State and safety | versioned, encrypted, locked state bucket; SNS alert email; $5 budget on `project=trialsentinel` | `infra/bootstrap/`, `infra/live/alerts.tf`, `budget.tf` |
+| Artifacts | versioned S3 bucket: the DVC remote, published model folders, worker data, audit records | `infra/live/storage.tf` |
+| Images | two ECR repositories, immutable tags (= git commit), scan on push | `infra/live/ecr.tf`, `docker/` |
+| Risk API | Lambda (1 GB) behind API Gateway (5 requests/s), `x-api-token` on every route except `/health` | `serving.tf`, `http_api.tf` |
+| Report jobs | `POST /reports` → DynamoDB job (TTL 7 days) + SQS message → `202`; daily cap of 20 | `jobs.tf`, `src/serving/jobs.py` |
+| Worker | Lambda (3 GB) fed by SQS, two at a time, three tries then a dead-letter queue; search models on ONNX Runtime | `serving.tf`, `src/agent/service.py` |
+| Secrets | Gemini key and API token in SSM, read at startup; never in images, code or Terraform state | `src/serving/secrets.py` |
+| Dashboard | Streamlit Community Cloud, settings in its secrets, reports polled by job ID | `app/` |
+
+**Measured in the cloud.** Warm `/predict` about 0.3 s with scores identical to the laptop; a cold report about
+1.5-2.5 minutes (it was about 3 before ONNX), a warm one about 1 minute, most of it waiting for the LLM. Every report
+records seconds per step and the worker logs its startup parts: reading the two search models from the image is now
+the largest part of a cold start (downloading 154 MB of data from S3 takes 1.4 s), so loading the models from S3 is
+the next step. Next phases: CI/CD with OIDC (3), scheduled training (4), observability (5).
