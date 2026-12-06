@@ -18,7 +18,7 @@ r = yaml.safe_load(open('params.yaml'))['retrieval']; \
 SentenceTransformer(r['model_name']); CrossEncoder(r['reranker_model'])"
 
 COPY src/agent ./src/agent
-COPY src/serving/schemas.py src/serving/jobs.py src/serving/artifacts.py ./src/serving/
+COPY src/serving/schemas.py src/serving/jobs.py src/serving/artifacts.py src/serving/secrets.py ./src/serving/
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \

@@ -19,7 +19,13 @@ class ServiceError(Exception):
 def call(method: str, url: str, timeout: float, **kwargs) -> dict:
     """One request; connection problems and 4xx/5xx answers become a readable ServiceError."""
     try:
-        response = httpx.request(method, url, timeout=timeout, **kwargs)
+        token = os.getenv(
+            "API_TOKEN"
+        )  # deployed: a Streamlit secret; locally not needed
+        headers = {"x-api-token": token} if token else {}
+        response = httpx.request(
+            method, url, timeout=timeout, headers=headers, **kwargs
+        )
     except httpx.HTTPError as error:
         raise ServiceError(f"can't reach {url.split('/')[2]}") from error
     if response.status_code >= 400:

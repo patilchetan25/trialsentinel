@@ -29,6 +29,7 @@ from src.agent.llm import build_llm, make_model
 from src.agent.prompts import REPORT_PROMPT, format_model_results, format_trial
 from src.agent.rerank import Reranker
 from src.agent.retrieval import HybridSearch
+from src.serving.secrets import auth_headers
 
 # A citation block at the END of a line: [NCT01234567], [MODEL], or [NCT…, NCT…]
 ENDS_WITH_CITATION = re.compile(r"\[(?:NCT\d{8}|MODEL)[^\]]*\]\.?\s*$")
@@ -104,9 +105,14 @@ class ReportPipeline:
 
     def model(self, state: ReportState) -> dict:
         api = self.cfg["api_url"]
-        predict = httpx.post(f"{api}/predict", json=state["trial"], timeout=30).json()
+        predict = httpx.post(
+            f"{api}/predict", json=state["trial"], timeout=30, headers=auth_headers()
+        ).json()
         explain = httpx.post(
-            f"{api}/explain?top_k=3", json=state["trial"], timeout=30
+            f"{api}/explain?top_k=3",
+            json=state["trial"],
+            timeout=30,
+            headers=auth_headers(),
         ).json()
         return {"model_results": format_model_results(predict, explain)}
 
