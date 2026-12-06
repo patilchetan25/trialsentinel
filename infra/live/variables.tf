@@ -49,6 +49,12 @@ variable "api_token_parameter" {
   default     = "/trialsentinel/api_token"
 }
 
+variable "worker_memory_mb" {
+  description = "Worker Lambda memory; Lambda gives CPU in proportion to memory (about 1 vCPU per 1.8 GB)"
+  type        = number
+  default     = 6144 # was 3008: rerank is CPU-bound, and 2,800 MB were in use
+}
+
 variable "daily_report_cap" {
   description = "Most reports per day across all users (protects the free LLM quota on the public demo)"
   type        = number

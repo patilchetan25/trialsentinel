@@ -47,9 +47,9 @@ resource "aws_lambda_function" "worker" {
   package_type  = "Image"
   image_uri     = "${aws_ecr_repository.images["worker"].repository_url}:${var.image_tag}"
   architectures = ["x86_64"]
-  memory_size   = 3008              # more memory also means more CPU for PyTorch
-  timeout       = 300               # a report takes 30-120 s, plus the cold start
-  ephemeral_storage { size = 2048 } # /tmp: documents and embeddings downloaded at cold start
+  memory_size   = var.worker_memory_mb # more memory = more CPU for the ONNX models
+  timeout       = 300                  # a report takes 30-120 s, plus the cold start
+  ephemeral_storage { size = 2048 }    # /tmp: documents and embeddings downloaded at cold start
   environment {
     variables = {
       RISK_API_URL      = aws_apigatewayv2_api.http.api_endpoint

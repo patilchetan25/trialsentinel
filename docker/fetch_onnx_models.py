@@ -17,6 +17,8 @@ target = Path(os.environ["ONNX_MODEL_DIR"])
 for repo in (retrieval["model_name"], retrieval["reranker_model"]):
     folder = target / repo
     folder.mkdir(parents=True, exist_ok=True)
-    shutil.copy(hf_hub_download(repo, "onnx/model.onnx"), folder / "model.onnx")
+    shutil.copy(
+        hf_hub_download(repo, retrieval["onnx_file"]), folder / "model.onnx"
+    )  # the chosen variant
     shutil.copy(hf_hub_download(repo, "tokenizer.json"), folder / "tokenizer.json")
     print(f"{repo}: {(folder / 'model.onnx').stat().st_size / 1e6:.0f} MB")

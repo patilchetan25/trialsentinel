@@ -10,6 +10,7 @@ import re
 import sys
 import time
 import uuid
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated, TypedDict
@@ -87,10 +88,16 @@ class ReportPipeline:
 
     def __init__(self, params: dict, docs: pd.DataFrame):
         rcfg, self.cfg, lcfg = params["retrieval"], params["agent"], params["llm"]
-        self.search = HybridSearch(docs, rcfg)
-        self.reranker = Reranker(rcfg["reranker_model"])
-        self.llm = build_llm(lcfg)
-        self.judge_llm = build_judge(make_model, lcfg)
+        self.startup_timings = {}  # seconds per part, to see what makes a cold start slow
+        with self.timing(
+            "search_indexes"
+        ):  # BM25 over all documents + vectors + query model
+            self.search = HybridSearch(docs, rcfg)
+        with self.timing("reranker"):
+            self.reranker = Reranker(rcfg["reranker_model"], rcfg["onnx_file"])
+        with self.timing("llm_clients"):
+            self.llm = build_llm(lcfg)
+            self.judge_llm = build_judge(make_model, lcfg)
         self.k, self.top_n = rcfg["candidates"], rcfg["top_n"]
         self.graph = self._build()
 
@@ -209,6 +216,13 @@ class ReportPipeline:
         path.parent.mkdir(parents=True, exist_ok=True)
         with path.open("a") as f:
             f.write(json.dumps(record, default=str) + "\n")
+
+    @contextmanager
+    def timing(self, part: str):
+        """Record how long one startup part takes."""
+        start = time.perf_counter()
+        yield
+        self.startup_timings[part] = round(time.perf_counter() - start, 2)
 
     def timed(self, name: str):
         """The node, wrapped so it also records how many seconds it took (summed over retries)."""

@@ -2,14 +2,16 @@
 
 import pandas as pd
 
-from src.agent.onnx_models import OnnxCrossEncoder
+from src.agent.onnx_models import DEFAULT_ONNX_FILE, OnnxCrossEncoder
 
 
 class Reranker:
     """Reads (query, candidate text) pairs together and scores true relevance."""
 
-    def __init__(self, model_name: str):
-        self.model = OnnxCrossEncoder(model_name)  # ONNX: same scores as PyTorch
+    def __init__(self, model_name: str, onnx_file: str = DEFAULT_ONNX_FILE):
+        self.model = OnnxCrossEncoder(
+            model_name, onnx_file
+        )  # ONNX: same scores as PyTorch
 
     def rerank(self, query: str, candidates: pd.DataFrame, top_n: int) -> pd.DataFrame:
         """Best `top_n` candidates by relevance, keeping their hybrid rank for transparency."""
