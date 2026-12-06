@@ -1,0 +1,8 @@
+# The risk API image: only what src/serving needs (versions come from requirements.lock)
+fastapi
+uvicorn
+pydantic
+numpy
+lightgbm
+pyyaml
+boto3

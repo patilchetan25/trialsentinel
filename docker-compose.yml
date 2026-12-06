@@ -1,0 +1,29 @@
+# Both images, run locally the way they will run on AWS (talking over the Docker network).
+#   MODEL_S3_URI=s3://.../serving/<folder>/ docker compose up --build
+# Secrets are passed in at run time (.env, ~/.aws), never copied into an image.
+
+services:
+  api:
+    build: { context: ., dockerfile: docker/api.Dockerfile }
+    environment:
+      MODEL_S3_URI: ${MODEL_S3_URI:-}  # a published serving folder; the API says so clearly if missing
+      AWS_PROFILE: trialsentinel
+      AWS_CONFIG_FILE: /aws/config
+      AWS_SHARED_CREDENTIALS_FILE: /aws/credentials
+    volumes:
+      - ~/.aws:/aws:ro            # read-only: the container can use the profile, not change it
+    ports:
+      - "8000:8080"
+
+  worker:
+    build: { context: ., dockerfile: docker/worker.Dockerfile }
+    env_file: .env                # GOOGLE_API_KEY at run time only
+    environment:
+      RISK_API_URL: http://api:8080
+      AUDIT_PATH: /tmp/agent_reports.jsonl
+    volumes:
+      - ./data:/app/data:ro       # documents and embeddings (from S3 in a later step)
+    ports:
+      - "8001:8080"
+    depends_on:
+      - api
