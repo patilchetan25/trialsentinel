@@ -56,6 +56,10 @@ def fake_services(monkeypatch, down=False):
             raise httpx.ConnectError("refused")
         path = "/" + url.split("/", 3)[3]
         sent.append((method, path, kwargs.get("json")))
+        if path == "/reports":  # async: queued at once
+            return FakeResponse(202, {"job_id": "job-1", "status": "queued"})
+        if path.startswith("/reports/"):  # async: the job is already done
+            return FakeResponse(200, {"status": "done", "result": ANSWERS["/report"]})
         return FakeResponse(200, ANSWERS[path])
 
     monkeypatch.setattr(httpx, "request", request)
@@ -112,3 +116,15 @@ def test_validation_errors_become_readable_messages(monkeypatch):
         api_client.ServiceError, match="422: description: String should have"
     ):
         api_client.report({})
+
+
+def test_deployed_dashboard_queues_the_report_and_polls(monkeypatch):
+    monkeypatch.setenv("REPORTS_ASYNC", "1")
+    sent = fake_services(monkeypatch)
+    at = AppTest.from_file(APP).run()
+    at.button[0].click().run()  # "Assess risk"
+    at.button[1].click().run()  # "Write evidence report"
+    assert not at.exception
+    paths = [path for _, path, _ in sent]
+    assert "/reports" in paths and "/reports/job-1" in paths and "/report" not in paths
+    assert any("Risk is 20.0% [MODEL]" in m.value for m in at.markdown)

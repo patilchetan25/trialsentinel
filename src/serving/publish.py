@@ -33,6 +33,14 @@ def publish(model_dir: Path, bucket: str, prefix: str, lineage: dict, s3) -> str
     return f"s3://{bucket}/{folder}"
 
 
+def publish_agent_data(files: list, bucket: str, prefix: str, version: str, s3) -> str:
+    """Upload the worker's data (documents, embeddings, trials) to a folder named after its version."""
+    folder = f"{prefix}/docs-{version}/"
+    for name in files:
+        s3.upload_file(name, bucket, folder + Path(name).name)
+    return f"s3://{bucket}/{folder}"
+
+
 def main() -> None:
     with open("params.yaml") as f:
         cfg = yaml.safe_load(f)["publish"]
@@ -47,8 +55,15 @@ def main() -> None:
     )
     import boto3  # only needed here
 
-    uri = publish(model_dir, cfg["bucket"], cfg["prefix"], lineage, boto3.client("s3"))
-    print(f"Published. Use: MODEL_S3_URI={uri}")
+    s3 = boto3.client("s3")
+    uri = publish(model_dir, cfg["bucket"], cfg["prefix"], lineage, s3)
+    docs_version = dvc_hash(Path("dvc.lock"), cfg["agent_files"][0])[
+        :12
+    ]  # the documents' DVC hash
+    agent_uri = publish_agent_data(
+        cfg["agent_files"], cfg["bucket"], cfg["agent_prefix"], docs_version, s3
+    )
+    print(f"Published.\n  MODEL_S3_URI={uri}\n  AGENT_DATA_S3_URI={agent_uri}")
 
 
 if __name__ == "__main__":

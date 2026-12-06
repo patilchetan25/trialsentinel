@@ -18,13 +18,14 @@ r = yaml.safe_load(open('params.yaml'))['retrieval']; \
 SentenceTransformer(r['model_name']); CrossEncoder(r['reranker_model'])"
 
 COPY src/agent ./src/agent
-COPY src/serving/schemas.py ./src/serving/schemas.py
+COPY src/serving/schemas.py src/serving/jobs.py src/serving/artifacts.py ./src/serving/
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     HF_HUB_OFFLINE=1 \
     PORT=8080 \
-    AWS_LWA_READINESS_CHECK_PATH=/health
+    AWS_LWA_READINESS_CHECK_PATH=/health \
+    AWS_LWA_PASS_THROUGH_PATH=/events
 USER 1000:1000
 EXPOSE 8080
 CMD ["uvicorn", "src.agent.service:app", "--host", "0.0.0.0", "--port", "8080"]

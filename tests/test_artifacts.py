@@ -107,3 +107,19 @@ def test_lineage_file_is_not_uploaded_twice(tmp_path):
         ]
         == "abc"
     )
+
+
+def test_agent_data_is_published_to_a_versioned_folder(tmp_path):
+    from src.serving.publish import publish_agent_data
+
+    files = []
+    for name in ["documents.parquet", "embeddings.npz"]:
+        (tmp_path / name).write_text(name)
+        files.append(str(tmp_path / name))
+    s3 = FakeS3()
+    uri = publish_agent_data(files, "bkt", "agent", "abc123", s3)
+    assert uri == "s3://bkt/agent/docs-abc123/"
+    assert sorted(k for _, k in s3.objects) == [
+        "agent/docs-abc123/documents.parquet",
+        "agent/docs-abc123/embeddings.npz",
+    ]

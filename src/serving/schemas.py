@@ -3,6 +3,7 @@
 Kept apart from app.py so other services (the agent service) can reuse it without loading LightGBM.
 """
 
+from datetime import date
 from typing import Literal, get_args
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -106,3 +107,14 @@ ALLOWED_VALUES = {
     "sex": list(get_args(Sex)),
     "intervention_types": list(get_args(InterventionType)),
 }
+
+
+class NewTrial(BaseModel):
+    """A new trial for a report: start-day features (same contract as /predict), its text and start date."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    trial: TrialInput
+    title: str = Field(min_length=5)
+    description: str = Field(min_length=20)  # used to search for similar earlier trials
+    start_date: date  # only trials that started before this date are used as evidence

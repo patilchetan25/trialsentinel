@@ -1,36 +1,46 @@
-"""Agent service: cited risk reports over HTTP, on its own port (8001).
+"""Agent service: cited risk reports, on its own port (8001) locally and as the worker on AWS.
 
 It runs apart from the risk API (port 8000): the agent needs PyTorch, the risk API needs LightGBM,
 and the two can't share one process (OpenMP). The agent calls the risk API over HTTP.
 
     uvicorn src.agent.service:app --port 8001
+
+Locally, POST /report answers synchronously. On AWS, the risk API queues jobs in SQS, and the Lambda
+Web Adapter delivers each SQS message to POST /events here (the worker).
 """
 
+import json
 import os
 import time
 from contextlib import asynccontextmanager
-from datetime import date
+from pathlib import Path as FilePath
 
 import httpx
 import pandas as pd
 import yaml
 from fastapi import FastAPI, HTTPException, Path, Request
-from pydantic import BaseModel, ConfigDict, Field
 
 from src.agent.agent_graph import make_pipeline
 from src.agent.graph import state_for_trial
-from src.serving.schemas import TrialInput
+from src.serving import jobs
+from src.serving.artifacts import download_prefix
+from src.serving.schemas import NewTrial
 
 
-class NewTrial(BaseModel):
-    """A new trial: start-day features (same contract as /predict), its text and its start date."""
+def use_cloud_data(params: dict) -> None:
+    """AGENT_DATA_S3_URI set (AWS): download documents, embeddings and trials to /tmp and use those."""
+    uri = os.getenv("AGENT_DATA_S3_URI")
+    if not uri:
+        return
+    import boto3  # only on AWS
 
-    model_config = ConfigDict(extra="forbid")
-
-    trial: TrialInput
-    title: str = Field(min_length=5)
-    description: str = Field(min_length=20)  # used to search for similar earlier trials
-    start_date: date  # only trials that started before this date are used as evidence
+    folder = download_prefix(uri, FilePath("/tmp/agent-data"), boto3.client("s3"))
+    for section, key in [
+        ("retrieval", "documents_path"),
+        ("retrieval", "vectors_path"),
+        ("documents", "clean_path"),
+    ]:
+        params[section][key] = str(folder / FilePath(params[section][key]).name)
 
 
 def load_resources(app: FastAPI) -> None:
@@ -41,11 +51,23 @@ def load_resources(app: FastAPI) -> None:
     agent_cfg = params["agent"]
     agent_cfg["api_url"] = os.getenv("RISK_API_URL", agent_cfg["api_url"])
     agent_cfg["audit_path"] = os.getenv("AUDIT_PATH", agent_cfg["audit_path"])
+    use_cloud_data(params)
     docs = pd.read_parquet(params["retrieval"]["documents_path"])
     clean = pd.read_parquet(params["documents"]["clean_path"])
     app.state.params, app.state.docs, app.state.clean = params, docs, clean
     app.state.known_ids = set(docs["nct_id"]) & set(clean["nct_id"])
     app.state.pipeline = make_pipeline(params, docs)
+    app.state.jobs, _ = jobs.from_env()
+    # must match the queue's maxReceiveCount, so the last try is known
+    app.state.max_receives = int(os.getenv("MAX_RECEIVES", "3"))
+    if os.getenv(
+        "AUDIT_S3_URI"
+    ):  # on AWS: one audit object per report in S3 (/tmp is temporary)
+        import boto3
+
+        app.state.pipeline.write_audit = jobs.S3AuditWriter(
+            boto3.client("s3"), os.environ["AUDIT_S3_URI"]
+        )
 
 
 @asynccontextmanager
@@ -55,7 +77,42 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="TrialSentinel Agent Service", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="TrialSentinel Agent Service", version="0.2.0", lifespan=lifespan)
+
+
+def new_trial_state(new: NewTrial) -> dict:
+    """The pipeline's starting state for a new trial (no ID yet, so nothing to exclude)."""
+    return {
+        "nct_id": None,
+        "trial": new.trial.model_dump(),
+        "text": f"{new.title}\n{new.description}",  # same shape as the documents: title, then summary
+        "start_date": pd.Timestamp(new.start_date),
+    }
+
+
+def report_payload(out: dict, mode: str, seconds: float) -> dict:
+    """The report as the API returns it (the same shape for the sync and the async flow)."""
+    faith = out.get("faithfulness") or {}
+    return {
+        "request_id": out["request_id"],  # the same ID as the audit record
+        "nct_id": out["nct_id"],
+        "mode": mode,
+        "report": out["report"],
+        "citation_check": out["check"],
+        "faithfulness": {
+            "score": faith.get("score"),
+            "judged_by": faith.get("judged_by"),
+            "error": faith.get("error"),
+            "not_supported": [
+                c for c in faith.get("claims", []) if c["verdict"] != "SUPPORTED"
+            ],
+        },
+        "attempts": out["attempts"],
+        "written_by": out["written_by"],
+        "sources": list(out["trials"]["nct_id"]),
+        "tool_calls": out.get("tool_calls"),
+        "seconds": round(seconds, 1),
+    }
 
 
 def run_report(request: Request, state: dict) -> dict:
@@ -71,27 +128,31 @@ def run_report(request: Request, state: dict) -> dict:
         if "RESOURCE_EXHAUSTED" in str(error):  # Gemini's 429 quota error
             raise HTTPException(503, "LLM quota exhausted: try again later") from error
         raise  # anything else is a real bug: let it show as a 500
-    faith = out.get("faithfulness") or {}
-    return {
-        "request_id": out["request_id"],  # the same ID as the line in the audit log
-        "nct_id": out["nct_id"],
-        "mode": request.app.state.params["agent"]["mode"],
-        "report": out["report"],
-        "citation_check": out["check"],
-        "faithfulness": {
-            "score": faith.get("score"),
-            "judged_by": faith.get("judged_by"),
-            "error": faith.get("error"),
-            "not_supported": [
-                c for c in faith.get("claims", []) if c["verdict"] != "SUPPORTED"
-            ],
-        },
-        "attempts": out["attempts"],
-        "written_by": out["written_by"],
-        "sources": list(out["trials"]["nct_id"]),
-        "tool_calls": out.get("tool_calls"),
-        "seconds": round(time.time() - start, 1),
-    }
+    return report_payload(
+        out, request.app.state.params["agent"]["mode"], time.time() - start
+    )
+
+
+def process_job(request: Request, job_id: str, receives: int) -> None:
+    """Run one queued job. SQS delivers at least once, so a finished job is skipped (idempotent)."""
+    store = request.app.state.jobs
+    job = store.get(job_id)
+    if job is None or job["status"] == "done":
+        return
+    store.update(job_id, status="running", attempts=receives)
+    new = NewTrial.model_validate(json.loads(job["request_json"]))
+    try:
+        result = run_report(request, new_trial_state(new))
+    except Exception as error:
+        final = (
+            receives >= request.app.state.max_receives
+        )  # last try: tell the user it failed
+        detail = getattr(error, "detail", None) or str(error)
+        store.update(
+            job_id, status="failed" if final else "retrying", error=str(detail)[:500]
+        )
+        raise  # a failed response makes SQS retry, and after the last try move it to the dead-letter queue
+    store.update(job_id, status="done", result_json=json.dumps(result))
 
 
 @app.get("/health")
@@ -124,11 +185,17 @@ def report_existing(
 
 @app.post("/report")
 def report_new(new: NewTrial, request: Request) -> dict:
-    """Report for a new trial: risk model + similar earlier trials + cited report."""
-    state = {
-        "nct_id": None,  # a new trial has no ID yet: nothing to exclude
-        "trial": new.trial.model_dump(),
-        "text": f"{new.title}\n{new.description}",  # same shape as the documents: title, then summary
-        "start_date": pd.Timestamp(new.start_date),
-    }
-    return run_report(request, state)
+    """Report for a new trial, synchronously (local development)."""
+    return run_report(request, new_trial_state(new))
+
+
+@app.post("/events")
+def sqs_events(event: dict, request: Request) -> dict:
+    """SQS messages forwarded by the Lambda Web Adapter (the queue sends one message at a time)."""
+    if getattr(request.app.state, "jobs", None) is None:
+        raise HTTPException(503, "no job table configured (REPORT_TABLE)")
+    records = event.get("Records", [])
+    for record in records:
+        receives = int(record.get("attributes", {}).get("ApproximateReceiveCount", "1"))
+        process_job(request, json.loads(record["body"])["job_id"], receives)
+    return {"processed": len(records)}

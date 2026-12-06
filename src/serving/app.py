@@ -3,11 +3,14 @@
 import uuid
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Query, Request
+from fastapi import FastAPI, HTTPException, Path, Query, Request
 
+from src.serving import jobs
 from src.serving.artifacts import load_lineage, resolve_model_dir
 from src.serving.predictor import DurationPredictor, RiskPredictor
-from src.serving.schemas import ALLOWED_VALUES, CATEGORICAL, TrialInput
+from src.serving.schemas import ALLOWED_VALUES, CATEGORICAL, NewTrial, TrialInput
+
+JOB_ID = r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"  # a UUID
 
 
 def duration_estimate(duration: DurationPredictor, features: dict) -> dict:
@@ -49,6 +52,9 @@ async def lifespan(app: FastAPI):
     app.state.predictor = RiskPredictor(model_dir)
     app.state.duration = DurationPredictor(model_dir)
     app.state.lineage = load_lineage(model_dir)
+    app.state.jobs, app.state.queue = (
+        jobs.from_env()
+    )  # async reports: only configured on AWS
     yield
 
 
@@ -106,3 +112,41 @@ def explain(
         "top_features": predictor.explain(features, top_k=top_k),
         "lineage": short_lineage(request),
     }
+
+
+@app.post("/reports", status_code=202)
+def submit_report(new: NewTrial, request: Request) -> dict:
+    """Queue a report (it takes 30-110 s): returns at once with a job ID to poll."""
+    store = getattr(request.app.state, "jobs", None)
+    queue = getattr(request.app.state, "queue", None)
+    if store is None or queue is None:
+        raise HTTPException(
+            503,
+            "async reports are not configured here; use the agent service's /report",
+        )
+    job = jobs.new_job(new.model_dump(mode="json"))
+    store.put(job)  # saved BEFORE the message is sent, so the worker always finds it
+    try:
+        queue.send(job["job_id"])
+    except (
+        Exception
+    ) as error:  # the job could never run: say so instead of leaving it "queued"
+        store.update(job["job_id"], status="failed", error="could not queue the job")
+        raise HTTPException(503, "could not queue the report; try again") from error
+    return {
+        "job_id": job["job_id"],
+        "status": "queued",
+        "status_url": f"/reports/{job['job_id']}",
+    }
+
+
+@app.get("/reports/{job_id}")
+def report_status(request: Request, job_id: str = Path(pattern=JOB_ID)) -> dict:
+    """Job status: queued, running, retrying, done (with the report) or failed (with the error)."""
+    store = getattr(request.app.state, "jobs", None)
+    if store is None:
+        raise HTTPException(503, "async reports are not configured here")
+    job = store.get(job_id)
+    if job is None:
+        raise HTTPException(404, f"no report job {job_id}")
+    return jobs.public_view(job)
