@@ -88,6 +88,16 @@ curl -X POST http://127.0.0.1:8000/predict -H "Content-Type: application/json" -
   "max_age_years":75,"healthy_volunteers":false}'
 ```
 
+### Run it with your own LLM key (Docker)
+The public demo uses the project's key with a daily limit. To use your own Gemini key, run both services on your
+machine: the key stays in your `.env` file and never leaves your computer.
+```bash
+echo "GOOGLE_API_KEY=your-key" > .env
+dvc repro                    # downloads public data and builds models (no AWS account needed)
+docker compose up --build    # risk API on :8000, agent service on :8001
+streamlit run app/streamlit_app.py
+```
+
 ## Tests and CI
 `pytest` runs 78 tests: leakage rules, input contracts, train-serve parity, the registry gate, retrieval and its
 leakage filter, the agent's retry loop and tools (with fake LLMs), the services, the dashboard (Streamlit AppTest)
@@ -108,7 +118,7 @@ docs/           design, ADRs, model card, runbooks
 ## Limitations
 - Trial records can be edited after the start, and the registry keeps no start-day snapshots, so some leakage may
   remain ([ADR-0005](docs/adr/0005-residual-leakage-no-snapshots.md)).
-- Reports take 30–110 seconds on the free LLM tier and run synchronously; there is no authentication.
+- Reports take 1–3 minutes on the free LLM tier; in the cloud they run as queued jobs (two at a time, 20 per day on the demo).
 - Everything runs on one machine. Cloud deployment is the next phase ([planned design](docs/design/HLD.md)).
 
 ## Roadmap

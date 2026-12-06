@@ -33,6 +33,7 @@ resource "aws_lambda_function" "api" {
       MODEL_S3_URI     = var.model_s3_uri
       REPORT_TABLE     = aws_dynamodb_table.report_jobs.name
       REPORT_QUEUE_URL = aws_sqs_queue.reports.url
+      DAILY_REPORT_CAP = tostring(var.daily_report_cap)
       SSM_SECRETS      = "API_TOKEN=${var.api_token_parameter}"
     }
   }

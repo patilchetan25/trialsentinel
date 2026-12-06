@@ -48,3 +48,9 @@ variable "api_token_parameter" {
   type        = string
   default     = "/trialsentinel/api_token"
 }
+
+variable "daily_report_cap" {
+  description = "Most reports per day across all users (protects the free LLM quota on the public demo)"
+  type        = number
+  default     = 20
+}

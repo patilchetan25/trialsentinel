@@ -11,6 +11,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 \
 
 WORKDIR /app
 COPY requirements.lock docker/api.requirements.txt ./
+# Compile every package to bytecode now, so no cold start has to do it (uv skips this by default)
+ENV UV_COMPILE_BYTECODE=1
 RUN pip install --no-cache-dir uv==0.13.10 \
     && uv pip install --system --no-cache -r api.requirements.txt -c requirements.lock
 
@@ -20,6 +22,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PORT=8080 \
     AWS_LWA_READINESS_CHECK_PATH=/health \
+    AWS_LWA_ASYNC_INIT=true \
     MODEL_CACHE_DIR=/tmp/models
 USER 1000:1000
 EXPOSE 8080

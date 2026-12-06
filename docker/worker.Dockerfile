@@ -6,6 +6,8 @@ COPY --from=public.ecr.aws/awsguru/aws-lambda-adapter:0.9.1 /lambda-adapter /opt
 
 WORKDIR /app
 COPY requirements.lock docker/worker.requirements.txt ./
+# Compile every package to bytecode now, so no cold start has to do it (uv skips this by default)
+ENV UV_COMPILE_BYTECODE=1
 RUN pip install --no-cache-dir uv==0.13.10 \
     && uv pip install --system --no-cache --torch-backend cpu -r worker.requirements.txt -c requirements.lock
 
@@ -25,6 +27,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     HF_HUB_OFFLINE=1 \
     PORT=8080 \
     AWS_LWA_READINESS_CHECK_PATH=/health \
+    AWS_LWA_ASYNC_INIT=true \
     AWS_LWA_PASS_THROUGH_PATH=/events
 USER 1000:1000
 EXPOSE 8080
