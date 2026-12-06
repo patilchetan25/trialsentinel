@@ -170,3 +170,9 @@ drift:
   max_drifted_share: 0.3              # recommend retraining if >= 30% of features drift
   report_path: "reports/drift.json"
   html_path: "reports/drift.html"
+
+publish:
+  model_dir: "models/serving"                         # the exported champion (dvc stage "export")
+  bucket: "trialsentinel-artifacts-088303893170"      # created by infra/live/storage.tf
+  prefix: "serving"                                   # s3://bucket/serving/<risk>-<duration>-<git sha>/
+  data_artifact: "data/features/features.parquet"     # its DVC hash = the data version in the lineage
