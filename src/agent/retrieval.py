@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 from rank_bm25 import BM25Okapi
 
-from src.agent.onnx_models import OnnxEncoder
+from src.agent.onnx_models import DEFAULT_ONNX_FILE, OnnxEncoder
 
 
 def tokenize(text: str) -> list[str]:
@@ -39,16 +39,16 @@ class KeywordIndex:
 class VectorIndex:
     """Meaning search: one normalized vector per document; similarity = dot product."""
 
-    def __init__(self, docs: pd.DataFrame, vectors_path: str, model_name: str):
+    def __init__(
+        self, docs: pd.DataFrame, vectors_path: str, model_name: str, onnx_file: str
+    ):
         saved = np.load(vectors_path)
         if not np.array_equal(saved["ids"], docs["nct_id"].to_numpy(dtype=str)):
             raise ValueError(
                 "vectors and documents are out of order: re-run embed_documents"
             )
         self.vectors = saved["vectors"]
-        self.model = OnnxEncoder(
-            model_name
-        )  # ONNX: same vectors as PyTorch, no PyTorch
+        self.model = OnnxEncoder(model_name, onnx_file)  # ONNX: same vectors as PyTorch
 
     def scores(self, query: str, allowed: np.ndarray) -> np.ndarray:
         """Cosine similarity with every document; not-allowed documents get -inf."""
@@ -74,7 +74,12 @@ class HybridSearch:
         self.docs = docs
         self.rrf_k = cfg["rrf_k"]
         self.keyword = KeywordIndex(docs)
-        self.vector = VectorIndex(docs, cfg["vectors_path"], cfg["model_name"])
+        self.vector = VectorIndex(
+            docs,
+            cfg["vectors_path"],
+            cfg["model_name"],
+            cfg.get("onnx_file", DEFAULT_ONNX_FILE),
+        )
 
     def search(self, query: str, before, exclude_id: str | None = None, k: int = 10):
         """Top-k similar past trials (started before `before`), best first."""

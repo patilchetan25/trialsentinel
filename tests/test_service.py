@@ -116,4 +116,5 @@ def test_health_reports_an_unreachable_risk_api(client, monkeypatch):
         "status": "ok",
         "mode": "workflow",
         "risk_api": "unreachable",
+        "startup_timings": None,  # only set once the real startup has run
     }

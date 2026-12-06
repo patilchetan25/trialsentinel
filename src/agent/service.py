@@ -46,7 +46,17 @@ def use_cloud_data(params: dict) -> None:
 
 def load_resources(app: FastAPI) -> None:
     """Documents, search indexes and models: loaded once, kept in app.state."""
+    timings, start = {}, time.perf_counter()
+
+    def lap(
+        part: str,
+    ) -> None:  # seconds since the previous lap, to see what makes startup slow
+        nonlocal start
+        timings[part] = round(time.perf_counter() - start, 2)
+        start = time.perf_counter()
+
     load_ssm_secrets()  # on AWS: GOOGLE_API_KEY and API_TOKEN from SSM
+    lap("secrets")
     with open("params.yaml") as f:
         params = yaml.safe_load(f)
     # In a container or on AWS, the risk API and a writable audit path differ from the laptop
@@ -54,11 +64,21 @@ def load_resources(app: FastAPI) -> None:
     agent_cfg["api_url"] = os.getenv("RISK_API_URL", agent_cfg["api_url"])
     agent_cfg["audit_path"] = os.getenv("AUDIT_PATH", agent_cfg["audit_path"])
     use_cloud_data(params)
+    lap("data_download")
     docs = pd.read_parquet(params["retrieval"]["documents_path"])
     clean = pd.read_parquet(params["documents"]["clean_path"])
+    lap("data_read")
     app.state.params, app.state.docs, app.state.clean = params, docs, clean
     app.state.known_ids = set(docs["nct_id"]) & set(clean["nct_id"])
     app.state.pipeline = make_pipeline(params, docs)
+    lap("pipeline")
+    timings |= (
+        app.state.pipeline.startup_timings
+    )  # the pipeline's own parts (indexes, models)
+    app.state.startup_timings = timings
+    print(
+        json.dumps({"startup_timings": timings}), flush=True
+    )  # one log line, easy to find
     app.state.jobs, _ = jobs.from_env()
     # must match the queue's maxReceiveCount, so the last try is known
     app.state.max_receives = int(os.getenv("MAX_RECEIVES", "3"))
@@ -175,6 +195,7 @@ def health(request: Request) -> dict:
         "status": "ok",
         "mode": agent_cfg["mode"],
         "risk_api": "reachable" if reachable else "unreachable",
+        "startup_timings": getattr(request.app.state, "startup_timings", None),
     }
 
 
