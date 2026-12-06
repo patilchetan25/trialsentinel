@@ -1,0 +1,17 @@
+# The agent image: retrieval, reranker, LangGraph and the Gemini client (versions from requirements.lock)
+fastapi
+uvicorn
+pydantic
+numpy
+pandas
+pyarrow
+pyyaml
+httpx
+boto3
+python-dotenv
+rank-bm25
+torch
+sentence-transformers
+langchain
+langchain-google-genai
+langgraph

@@ -66,8 +66,12 @@ def test_publish_then_download_round_trip(tmp_path):
 
 def test_model_dir_comes_from_s3_only_when_configured(tmp_path, monkeypatch):
     monkeypatch.delenv("MODEL_S3_URI", raising=False)
-    monkeypatch.setenv("MODEL_DIR", "models/serving")
-    assert resolve_model_dir() == Path("models/serving")  # local default: no S3 call
+    local = model_folder(tmp_path / "local")
+    monkeypatch.setenv("MODEL_DIR", str(local))
+    assert resolve_model_dir() == local  # local default: no S3 call
+    monkeypatch.setenv("MODEL_DIR", str(tmp_path / "empty"))
+    with pytest.raises(FileNotFoundError, match="set MODEL_S3_URI"):
+        resolve_model_dir()  # neither S3 nor a local model: a clear message, not a crash later
     s3 = FakeS3({("bkt", "serving/v1/model.txt"): b"tree"})
     monkeypatch.setenv("MODEL_S3_URI", "s3://bkt/serving/v1/")
     monkeypatch.setenv("MODEL_CACHE_DIR", str(tmp_path / "cache"))

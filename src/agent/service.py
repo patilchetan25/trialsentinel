@@ -6,6 +6,7 @@ and the two can't share one process (OpenMP). The agent calls the risk API over 
     uvicorn src.agent.service:app --port 8001
 """
 
+import os
 import time
 from contextlib import asynccontextmanager
 from datetime import date
@@ -36,6 +37,10 @@ def load_resources(app: FastAPI) -> None:
     """Documents, search indexes and models: loaded once, kept in app.state."""
     with open("params.yaml") as f:
         params = yaml.safe_load(f)
+    # In a container or on AWS, the risk API and a writable audit path differ from the laptop
+    agent_cfg = params["agent"]
+    agent_cfg["api_url"] = os.getenv("RISK_API_URL", agent_cfg["api_url"])
+    agent_cfg["audit_path"] = os.getenv("AUDIT_PATH", agent_cfg["audit_path"])
     docs = pd.read_parquet(params["retrieval"]["documents_path"])
     clean = pd.read_parquet(params["documents"]["clean_path"])
     app.state.params, app.state.docs, app.state.clean = params, docs, clean

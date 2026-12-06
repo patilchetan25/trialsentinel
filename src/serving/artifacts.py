@@ -40,7 +40,12 @@ def resolve_model_dir(s3_client_factory=None) -> Path:
     """MODEL_S3_URI set (AWS) -> download to /tmp once; otherwise the local folder (MODEL_DIR)."""
     uri = os.getenv("MODEL_S3_URI")
     if not uri:
-        return Path(os.getenv("MODEL_DIR", "models/serving"))
+        local = Path(os.getenv("MODEL_DIR", "models/serving"))
+        if not (local / "model_meta.json").exists():
+            raise FileNotFoundError(
+                f"no model in {local}: set MODEL_S3_URI to a published folder, or run `dvc repro export`"
+            )
+        return local
     if s3_client_factory is None:
         import boto3  # only needed on AWS
 
