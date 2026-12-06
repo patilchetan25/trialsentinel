@@ -8,8 +8,23 @@ import time
 
 import httpx
 
-RISK_API = os.getenv("RISK_API_URL", "http://127.0.0.1:8000")
-AGENT_API = os.getenv("AGENT_API_URL", "http://127.0.0.1:8001")
+SETTINGS = ("RISK_API_URL", "AGENT_API_URL", "API_TOKEN", "REPORTS_ASYNC")
+
+
+def use_settings(settings) -> None:
+    """Copy the app's settings (on Streamlit Cloud: its secrets) into the environment, read below."""
+    for key in SETTINGS:
+        if key in settings:
+            os.environ[key] = str(settings[key])
+
+
+def risk_api() -> str:
+    """Read at every call, not once at import, so settings applied at startup are always seen."""
+    return os.getenv("RISK_API_URL", "http://127.0.0.1:8000")
+
+
+def agent_api() -> str:
+    return os.getenv("AGENT_API_URL", "http://127.0.0.1:8001")
 
 
 class ServiceError(Exception):
@@ -48,21 +63,21 @@ def health(base_url: str) -> dict | None:
 
 def options() -> dict:
     """Allowed values for every dropdown, straight from the risk API."""
-    return call("GET", f"{RISK_API}/options", timeout=5)
+    return call("GET", f"{risk_api()}/options", timeout=5)
 
 
 def assess(trial: dict) -> dict:
     """Risk, duration and the top factors for one trial."""
-    predict = call("POST", f"{RISK_API}/predict", timeout=10, json=trial)
+    predict = call("POST", f"{risk_api()}/predict", timeout=10, json=trial)
     explain = call(
-        "POST", f"{RISK_API}/explain", timeout=10, json=trial, params={"top_k": 5}
+        "POST", f"{risk_api()}/explain", timeout=10, json=trial, params={"top_k": 5}
     )
     return {"predict": predict, "explain": explain}
 
 
 def report(new_trial: dict) -> dict:
     """A cited evidence report from the agent service (slow: it searches and calls an LLM)."""
-    return call("POST", f"{AGENT_API}/report", timeout=180, json=new_trial)
+    return call("POST", f"{agent_api()}/report", timeout=180, json=new_trial)
 
 
 def reports_are_async() -> bool:
@@ -79,7 +94,7 @@ STATUS_TEXT = {  # what each job status means, in words for the user
 
 def submit_report(new_trial: dict) -> str:
     """Queue a report job on the API; returns its job ID at once."""
-    return call("POST", f"{RISK_API}/reports", timeout=10, json=new_trial)["job_id"]
+    return call("POST", f"{risk_api()}/reports", timeout=10, json=new_trial)["job_id"]
 
 
 def wait_for_report(
@@ -88,7 +103,7 @@ def wait_for_report(
     """Ask for the job's status every few seconds until it is done or failed (or the time is up)."""
     deadline = time.monotonic() + timeout
     while True:
-        status = call("GET", f"{RISK_API}/reports/{job_id}", timeout=10)
+        status = call("GET", f"{risk_api()}/reports/{job_id}", timeout=10)
         if on_update:
             on_update(status["status"])
         if status["status"] == "done":

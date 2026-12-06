@@ -151,3 +151,31 @@ def test_waiting_too_long_keeps_the_job_instead_of_failing(monkeypatch):
     monkeypatch.setattr(httpx, "request", request)
     with pytest.raises(api_client.ServiceError, match="still queued after 10 minutes"):
         api_client.wait_for_report("job-1", poll_seconds=0, timeout=0)
+
+
+def test_streamlit_cloud_secrets_set_the_api_address_and_token(monkeypatch):
+    for key in ("RISK_API_URL", "API_TOKEN", "REPORTS_ASYNC"):
+        monkeypatch.setenv(
+            key, "unset"
+        )  # registered, so the test restores the environment afterwards
+    seen = []
+
+    def request(method, url, timeout, headers=None, **kwargs):
+        seen.append((url.split("/", 3)[2], (headers or {}).get("x-api-token")))
+        return FakeResponse(200, ANSWERS["/" + url.split("/", 3)[3]])
+
+    monkeypatch.setattr(httpx, "request", request)
+    at = AppTest.from_file(APP)
+    at.secrets["RISK_API_URL"] = (
+        "https://cloud-api.example"  # what Streamlit Cloud provides
+    )
+    at.secrets["API_TOKEN"] = "cloud-token"
+    at.secrets["REPORTS_ASYNC"] = (
+        "1"  # deployed: reports go through the API, no agent service address
+    )
+    at.run()
+    assert not at.exception
+    assert seen and all(
+        host == "cloud-api.example" for host, _ in seen
+    )  # not 127.0.0.1
+    assert all(token == "cloud-token" for _, token in seen)

@@ -8,6 +8,7 @@ from datetime import date
 import api_client as api
 import pandas as pd
 import streamlit as st
+from streamlit.errors import StreamlitSecretNotFoundError
 
 AVERAGE_RISK = (
     0.145  # failure risk of an average trial, the same reference the report uses
@@ -26,11 +27,18 @@ st.caption(
     "Early risk signals for phase 2-3 clinical trials, with cited evidence from earlier trials."
 )
 
+try:
+    api.use_settings(
+        st.secrets
+    )  # Streamlit Cloud: the app's secrets hold the API address and token
+except StreamlitSecretNotFoundError:
+    pass  # locally there is no secrets file: environment variables or the defaults apply
+
 with st.sidebar:
     st.header("Services")
-    services = [("Risk API", api.RISK_API)]
+    services = [("Risk API", api.risk_api())]
     if not api.reports_are_async():  # locally the agent service is a separate address
-        services.append(("Agent service", api.AGENT_API))
+        services.append(("Agent service", api.agent_api()))
     for name, base in services:
         status = api.health(base)
         st.write(f"{'🟢' if status else '🔴'} {name}")
