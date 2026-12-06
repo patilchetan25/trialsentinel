@@ -179,7 +179,8 @@ if not assessment:
 
 with st.form("report"):
     st.caption(
-        "The search for similar earlier trials uses this text: describe the trial you assessed."
+        "The search for similar earlier trials uses the conditions above plus this text: "
+        "name the disease and the drug, and describe the design."
     )
     title = st.text_input(
         "Title", placeholder=EXAMPLE_TITLE

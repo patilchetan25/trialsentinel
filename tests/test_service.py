@@ -76,7 +76,10 @@ def test_new_trial_report_builds_a_leakage_safe_state(client):
     assert body["faithfulness"]["not_supported"] == [OUT["faithfulness"]["claims"][1]]
     state = app.state.pipeline.graph.states[0]
     assert state["nct_id"] is None and state["start_date"] == pd.Timestamp("2017-06-01")
-    assert state["text"].startswith("Drug X in breast cancer\n")
+    # the conditions come first (the reranker weighs the start most), then title and description
+    assert state["text"].startswith(
+        "Conditions: Breast Cancer\nDrug X in breast cancer\n"
+    )
     assert state["trial"]["phase"] == "PHASE2"  # normalized by the shared contract
 
 
