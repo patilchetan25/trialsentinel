@@ -1,6 +1,6 @@
 # ADR-0007: DynamoDB for cache and audit log
 
-**Status:** Proposed, for deployment (Block 7). Today the audit log is a local JSONL file and there is no cache.
+**Status:** Partly superseded by ADR-0021: DynamoDB holds the report jobs; the audit log is written to S3; no cache yet.
 
 **Context.** The old plan used Redis (cache) and Postgres (audit). On AWS, ElastiCache and RDS need
 a VPC, and Lambda in a VPC needs a NAT Gateway to call public APIs: an always-on cost.
