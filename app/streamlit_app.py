@@ -95,8 +95,12 @@ def follow_job(job_id: str) -> None:
             )
 
 
-# Opened with a job link (?job=...): show that report, no form needed
-if "job" in st.query_params and "evidence" not in st.session_state:
+# Opened with a job link (?job=...): show that report, no form needed.
+# Only for a freshly opened link: once the user assesses a trial, the page belongs to that trial.
+fresh_visit = (
+    "evidence" not in st.session_state and "assessment" not in st.session_state
+)
+if "job" in st.query_params and fresh_visit:
     st.header("Your report")
     follow_job(st.query_params["job"])
     if "evidence" in st.session_state:
@@ -140,6 +144,7 @@ trial["max_age_years"] = max_age or None  # 0 means "no upper limit"
 
 if assess_clicked:
     st.session_state.pop("evidence", None)  # an old report would describe another trial
+    st.query_params.pop("job", None)  # and so would the old job link
     try:
         st.session_state.assessment = api.assess(trial) | {"trial": trial}
     except api.ServiceError as error:
@@ -173,12 +178,21 @@ if not assessment:
     st.stop()
 
 with st.form("report"):
-    title = st.text_input("Title", EXAMPLE_TITLE)
-    description = st.text_area(
-        "Description (used to find similar earlier trials)", EXAMPLE_TEXT
+    st.caption(
+        "The search for similar earlier trials uses this text: describe the trial you assessed."
     )
+    title = st.text_input(
+        "Title", placeholder=EXAMPLE_TITLE
+    )  # the example is only a grey hint
+    description = st.text_area("Description", placeholder=EXAMPLE_TEXT)
     start = st.date_input("Planned start date", date.today())
     report_clicked = st.form_submit_button("Write evidence report")
+
+if report_clicked and (len(title.strip()) < 5 or len(description.strip()) < 20):
+    st.warning(
+        "Please describe the trial: a title and a description of at least 20 characters."
+    )
+    report_clicked = False
 
 if report_clicked:
     new_trial = {
