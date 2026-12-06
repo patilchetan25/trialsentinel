@@ -28,10 +28,20 @@ class Verdicts(BaseModel):
 
 
 def build_judge(make_model, cfg: dict):
-    """The judge model with structured output, plus its own fallback model."""
+    """The judge model with structured output, plus its own fallback model.
+
+    The judge gets its own, shorter limits: the report is delivered even without a faithfulness
+    score, so a busy server must not make the user wait (worst case: 2 x judge_timeout_seconds).
+    """
+    judge_cfg = cfg | {
+        "timeout_seconds": cfg.get("judge_timeout_seconds", cfg["timeout_seconds"]),
+        "max_retries": cfg.get("judge_max_retries", cfg["max_retries"]),
+    }
 
     def one(name):
-        return make_model(cfg, name).with_structured_output(Verdicts, include_raw=True)
+        return make_model(judge_cfg, name).with_structured_output(
+            Verdicts, include_raw=True
+        )
 
     return one(cfg["judge_model"]).with_fallbacks([one(cfg["judge_fallback_model"])])
 

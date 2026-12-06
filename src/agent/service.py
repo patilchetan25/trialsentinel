@@ -113,6 +113,7 @@ def report_payload(out: dict, mode: str, seconds: float) -> dict:
         "written_by": out["written_by"],
         "sources": list(out["trials"]["nct_id"]),
         "tool_calls": out.get("tool_calls"),
+        "timings": out.get("timings"),
         "seconds": round(seconds, 1),
     }
 

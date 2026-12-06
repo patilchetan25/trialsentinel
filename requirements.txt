@@ -23,3 +23,6 @@ langgraph==1.2.24       # the pipeline graph (Step 4c)
 streamlit==1.68.0       # dashboard (Block 5)
 dvc-s3==3.3.0           # DVC remote on S3 (Phase 2)
 boto3==1.43.117         # S3 access for serving (pinned: aiobotocore needs botocore <1.43.118)
+onnxruntime==1.32.0     # search models without PyTorch in the worker (parity-tested)
+tokenizers==0.23.3        # fast text tokenizer for the ONNX models
+huggingface-hub==2.5.0   # downloads the ONNX model files (image build, local dev)

@@ -1,4 +1,4 @@
-# The agent image: retrieval, reranker, LangGraph and the Gemini client (versions from requirements.lock)
+# The agent image: retrieval, reranker (ONNX, no PyTorch), LangGraph and the Gemini client (versions from requirements.lock)
 fastapi
 uvicorn
 pydantic
@@ -10,8 +10,9 @@ httpx
 boto3
 python-dotenv
 rank-bm25
-torch
-sentence-transformers
 langchain
 langchain-google-genai
 langgraph
+onnxruntime
+tokenizers
+huggingface-hub

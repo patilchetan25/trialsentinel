@@ -5,7 +5,8 @@ import re
 import numpy as np
 import pandas as pd
 from rank_bm25 import BM25Okapi
-from sentence_transformers import SentenceTransformer
+
+from src.agent.onnx_models import OnnxEncoder
 
 
 def tokenize(text: str) -> list[str]:
@@ -45,7 +46,9 @@ class VectorIndex:
                 "vectors and documents are out of order: re-run embed_documents"
             )
         self.vectors = saved["vectors"]
-        self.model = SentenceTransformer(model_name)
+        self.model = OnnxEncoder(
+            model_name
+        )  # ONNX: same vectors as PyTorch, no PyTorch
 
     def scores(self, query: str, allowed: np.ndarray) -> np.ndarray:
         """Cosine similarity with every document; not-allowed documents get -inf."""
