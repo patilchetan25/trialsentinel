@@ -41,7 +41,8 @@ def test_a_queued_job_runs_and_stores_its_result(worker):
         and json.loads(job["result_json"])["request_id"] == "abc-123"
     )
     state = app.state.pipeline.graph.states[0]
-    assert state["nct_id"] is None and state["text"].startswith(NEW["title"])
+    assert state["nct_id"] is None
+    assert state["text"].startswith("Conditions: Breast Cancer\n" + NEW["title"])
 
 
 def test_a_duplicate_delivery_is_skipped(worker):

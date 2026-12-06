@@ -1,6 +1,6 @@
 # ADR-0021: Deployment architecture: serverless serving, async reports, scheduled training
 
-**Status:** Accepted; Phase 1 built (state, alerts, budget), Phases 2-5 in progress.
+**Status:** Accepted; Phases 1-2 built and live (state, alerts, budget; serving, async reports, public demo). Phases 3-5 (CI/CD, scheduled training, observability) planned.
 
 **Context.** The system runs locally (ADR-0019). Deployment must give a public demo link, retrain on new data
 without manual steps, keep every prediction traceable, cost about a dollar a month at demo traffic, and keep the

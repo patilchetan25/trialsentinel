@@ -25,7 +25,8 @@ Each ADR states its status at the top.
 | [0018](0018-psi-drift-instead-of-evidently.md) | Drift monitoring with our own PSI instead of Evidently | Accepted (built) |
 | [0019](0019-local-first-dvc-and-mlflow-gate.md) | Local first: DVC pipelines and an MLflow registry gate | Accepted (built) |
 | [0020](0020-terraform-for-infrastructure.md) | Terraform for infrastructure as code | Accepted (built) |
-| [0021](0021-deployment-architecture.md) | Deployment: serverless serving, async reports, scheduled training | Accepted (Phase 1 built) |
+| [0021](0021-deployment-architecture.md) | Deployment: serverless serving, async reports, scheduled training | Accepted (Phases 1-2 built) |
+| [0022](0022-onnx-runtime-for-search-models.md) | ONNX Runtime instead of PyTorch for the search models | Accepted (built) |
 
 **Statuses.** *Accepted (built)*: decided and running in the code. *Proposed*: decided for a later phase, not built
 yet. *Superseded*: replaced by a later ADR; kept so the reasoning and the change stay visible.
