@@ -142,6 +142,8 @@ llm:
   judge_fallback_model: "gemini-3.7-flash" # judge backup (the free tier is often busy); still stronger than the writer
   max_retries: 2                           # retry the primary before switching
   timeout_seconds: 60
+  judge_timeout_seconds: 30                # the judge is optional: a busy server must not hold the report
+  judge_max_retries: 0                     # no retry: its fallback model is the second try
 
 agent:
   api_url: "http://127.0.0.1:8000"   # the risk API runs in its own process (no LightGBM in the agent)

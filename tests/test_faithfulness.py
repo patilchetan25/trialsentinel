@@ -62,3 +62,31 @@ def test_faithfulness_score():
 def test_two_sentences_on_one_line_become_two_claims():
     line = "Risk is 16.0% on this model [MODEL]. Most similar trials completed as planned [NCT01526356]."
     assert [c["ids"] for c in extract_claims(line)] == [["MODEL"], ["NCT01526356"]]
+
+
+def test_judge_has_its_own_short_limits_and_a_fallback():
+    from src.agent.faithfulness import build_judge
+
+    seen = []
+
+    class FakeModel:
+        def __init__(self, cfg, name):
+            seen.append((name, cfg["timeout_seconds"], cfg["max_retries"]))
+
+        def with_structured_output(self, schema, include_raw):
+            return self
+
+        def with_fallbacks(self, fallbacks):
+            return self
+
+    cfg = {
+        "timeout_seconds": 60,
+        "max_retries": 2,
+        "judge_timeout_seconds": 30,
+        "judge_max_retries": 0,
+        "judge_model": "judge",
+        "judge_fallback_model": "judge-backup",
+    }
+    build_judge(FakeModel, cfg)
+    assert seen == [("judge", 30, 0), ("judge-backup", 30, 0)]
+    assert cfg["timeout_seconds"] == 60  # the writer's limits are untouched

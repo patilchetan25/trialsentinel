@@ -82,6 +82,16 @@ def test_bad_report_is_rewritten_once_with_feedback(tmp_path):
     llm = FakeLLM([BAD, GOOD])
     out = make_pipeline(llm, tmp_path / "audit.jsonl").graph.invoke(START)
     assert out["attempts"] == 2 and out["check"]["passed"]
+    # every step's time is recorded; "write" ran twice, so its time is the sum of both runs
+    assert set(out["timings"]) == {
+        "retrieve",
+        "rerank",
+        "model",
+        "write",
+        "check",
+        "judge",
+        "log",
+    }
     second_prompt = llm.calls[1]
     assert any(
         "broke these rules" in m.content

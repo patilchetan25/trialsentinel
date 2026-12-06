@@ -1,14 +1,15 @@
 """Stage 2 of retrieval: re-score the hybrid-search candidates with a cross-encoder."""
 
 import pandas as pd
-from sentence_transformers import CrossEncoder
+
+from src.agent.onnx_models import OnnxCrossEncoder
 
 
 class Reranker:
     """Reads (query, candidate text) pairs together and scores true relevance."""
 
     def __init__(self, model_name: str):
-        self.model = CrossEncoder(model_name)
+        self.model = OnnxCrossEncoder(model_name)  # ONNX: same scores as PyTorch
 
     def rerank(self, query: str, candidates: pd.DataFrame, top_n: int) -> pd.DataFrame:
         """Best `top_n` candidates by relevance, keeping their hybrid rank for transparency."""

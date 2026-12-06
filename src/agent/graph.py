@@ -5,12 +5,14 @@ retrieve -> rerank -> model (risk API over HTTP) -> write (Gemini) -> check cita
 """
 
 import json
+import operator
 import re
 import sys
+import time
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import TypedDict
+from typing import Annotated, TypedDict
 
 import httpx
 import numpy as np
@@ -52,6 +54,9 @@ class ReportState(TypedDict, total=False):
     faithfulness: dict
     tool_calls: list  # agent mode only (declared here: LangGraph passes a node only its typed keys)
     request_id: str  # the audit log's ID for this report (returned by the API)
+    timings: Annotated[
+        dict, operator.or_
+    ]  # seconds per step; each node adds its own entry
 
 
 def check_citations(report: str, allowed_ids: set, own_id: str | None) -> dict:
@@ -192,6 +197,7 @@ class ReportPipeline:
             "check": state["check"],
             "faithfulness": state.get("faithfulness"),
             "tool_calls": state.get("tool_calls"),  # agent mode only: how it researched
+            "timings": state.get("timings"),  # seconds per step, to find what is slow
             "report": state["report"],
         }
         self.write_audit(record)
@@ -204,10 +210,26 @@ class ReportPipeline:
         with path.open("a") as f:
             f.write(json.dumps(record, default=str) + "\n")
 
+    def timed(self, name: str):
+        """The node, wrapped so it also records how many seconds it took (summed over retries)."""
+        node = getattr(self, name)
+
+        def run(state):
+            start = time.perf_counter()
+            update = node(state) or {}
+            spent = (
+                time.perf_counter()
+                - start
+                + (state.get("timings") or {}).get(name, 0.0)
+            )
+            return update | {"timings": {name: round(spent, 2)}}
+
+        return run
+
     def _build(self):
         g = StateGraph(ReportState)
         for name in ["retrieve", "rerank", "model", "write", "check", "judge", "log"]:
-            g.add_node(name, getattr(self, name))
+            g.add_node(name, self.timed(name))
         g.add_edge(START, "retrieve")
         g.add_edge("retrieve", "rerank")
         g.add_edge("rerank", "model")

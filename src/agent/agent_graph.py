@@ -121,7 +121,7 @@ class AgentPipeline(ReportPipeline):
             "log",
         ]
         for name in names:
-            g.add_node(name, getattr(self, name))
+            g.add_node(name, self.timed(name))
         g.add_edge(START, "setup")
         g.add_edge("setup", "agent")
         g.add_conditional_edges(
